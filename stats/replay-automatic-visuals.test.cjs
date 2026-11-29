@@ -7,4 +7,26 @@ test('new unlisted mod combinations use the archived replay automatic endpoint',
 test('the browser rejects mismatched mod order, asset identity and external locations',async()=>{for(const patch of [{modHashes:['b'.repeat(64),'a'.repeat(64)]},{path:'https://other.test/assets.json'},{sha256:'not-a-hash'},{bytes:33*1024*1024}]){const sha='c'.repeat(64);const {c,hashes}=context({profile:'replay-visuals-v1',sha256:sha,path:'model-assets/'+sha,bytes:10,modHashes:['a'.repeat(64),'b'.repeat(64)],...patch});await assert.rejects(c.automaticReplayModelDescriptor({match:{modHashes:hashes}}),/identity/);}});
 test('known native components without separate models do not become fake filenames',()=>{const c=vm.createContext({normalizeBattlefieldModelName:x=>x,battlefieldPiePath:(name,folder)=>folder+name});vm.runInContext(fn('battlefieldDroidParts'),c);const parts=c.battlefieldDroidParts({name:'Scav',body:'Body',propulsion:'BaBaProp',weapons:['BJeepMG'],droidType:0},{templateNames:new Map(),bodyDefs:{Body:{model:'body.pie'}},propDefs:{BaBaProp:{type:'Wheeled'}},weaponDefs:{BJeepMG:{name:'Embedded weapon'}}});assert.equal(parts.length,2);assert(parts.every(p=>!p.path?.includes('BaBaProp')&&!p.path?.includes('BJeepMG')));});
 
+test('public modded replays use the public building bundle for both replay sources', async () => {
+  const calls = [];
+  const sha = 'c'.repeat(64);
+  const c = vm.createContext({ URL, AbortSignal, latestReplaySha256: sha,
+    publicReplayModelsUrl: new URL('https://relay.test/arc-battlefield/models/'),
+    replayModelAssetDescriptor: () => null,
+    loadReplayVisualBundle: async () => ({ structureDefs: { Fortress: {} } }),
+    fetch: async url => {
+      calls.push(url.pathname);
+      return { ok: true, headers: new Map([['X-Replay-Model-SHA256', 'd'.repeat(64)], ['Content-Length', '100']]) };
+    }
+  });
+  for (const name of ['publicReplayModelDescriptor', 'loadReplayModelAssets']) vm.runInContext(fn(name), c);
+  for (const id of [null, 42]) {
+    const extraction = { match: { modHashes: ['a'.repeat(64)] } };
+    assert.equal(await c.loadReplayModelAssets(extraction, { usesPublicBattlefield: true, publicBattlefieldMatchId: id }), true);
+    assert(extraction.battlefieldVisuals.structureDefs.Fortress);
+  }
+  assert.equal(await c.loadReplayModelAssets({ match: { modHashes: [], isMapMod: false } }, { usesPublicBattlefield: true }), false);
+  assert.deepEqual(calls, [`/arc-battlefield/models/${sha}`, `/arc-battlefield/models/42/${sha}`]);
+});
+
 

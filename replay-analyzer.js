@@ -1,6 +1,7 @@
 (function () {
   const replayVisualApiBaseUrl = new URL("https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/");
   const arcBattlefieldRelayUrl = "https://onit.lt/wzstats/arc-battlefield.php";
+  const publicReplayModelsUrl = new URL("https://desktop-0467j9q.tail41fd3a.ts.net/arc-battlefield/models/");
   const wzstatsPublishedUrl = new URL("stats/published/matches.json", document.baseURI);
   const replayFile = document.getElementById("replayFile");
   const replayFileName = document.getElementById("replayFileName");
@@ -723,6 +724,7 @@
         : null,
       partialStats: true,
       usesPublicBattlefield: hasPublicArcBattlefield || Boolean(matchMetrics?.engineAnalysis),
+      publicBattlefieldMatchId: hasPublicArcBattlefield ? null : match.id,
       engineAnalysis,
       detailError,
       researchActivity: matchMetrics?.researchActivity || [],
@@ -4337,7 +4339,8 @@
     const audited = new Set(["a746cff7d52c762f78e46cff93ac4861398e4eca51d4214e57bfd007f18d456b","ef3d117975df2acdd650596b7b30e96af2fe9424cd8fb3370e8a554d7f22bf7a","e4568ef645926c5079bf3a1dd78d55cde55fd78918161a586eab5d6322ce1c70","603b093ee7bdc8357c569def1fad6a02266c1c7fa91a67aa28563b25f7543f31","1b8d56e83cd276ddd1476efbf1bfbf31195b5e892ef4fc361c3f57455aae4e30","63b5333af9cd97c5dd8b132733a693727c068c45f08e8f58e91bf3afcf065d97","d1e67949610119d8964808329c106f8eef789cc3fd4aefce470e2f03e21a289a","0a192b2209eb541aff24c8789e1fb7108c2e7890454f4b3a46eb02a4844e33ce"]);
     return hashes.length === 1 && audited.has(hashes[0]) ? {
       path: "stats/models/arc-mw-visuals-fccc5ecab427.json",
-      sha256: "fccc5ecab427451d6ae718ae756be33f85705698e5f2c68d9fd38265c7b6eaa9"
+      sha256: "fccc5ecab427451d6ae718ae756be33f85705698e5f2c68d9fd38265c7b6eaa9",
+      includesUnitModels: true
     } : null;
   }
 
@@ -4360,25 +4363,37 @@
     return { ...descriptor, automatic: true };
   }
 
-  async function loadReplayModelAssets(extraction, allowAutomatic = true) {
-    let descriptor = null;
-    let automaticError = null;
-    if (allowAutomatic) {
-      try { descriptor = await automaticReplayModelDescriptor(extraction); }
-      catch (error) { automaticError = error; }
+  async function publicReplayModelDescriptor(replaySha, matchId) {
+    if (!/^[a-f0-9]{64}$/.test(replaySha || "")) return null;
+    const path = matchId == null ? replaySha : `${Number(matchId)}/${replaySha}`;
+    const url = new URL(path, publicReplayModelsUrl);
+    const fetchModels = (options = {}) => fetch(url, { cache: "force-cache", redirect: "error",
+      signal: AbortSignal.timeout(50000), ...options });
+    const response = await fetchModels().catch((error) => {
+      if (!(error instanceof TypeError)) throw error;
+      return fetchModels({ targetAddressSpace: "local" });
+    });
+    if (!response.ok) throw new Error(`Replay structure models are unavailable (HTTP ${response.status}).`);
+    const sha256 = response.headers.get("X-Replay-Model-SHA256");
+    const size = Number(response.headers.get("Content-Length"));
+    if (!/^[a-f0-9]{64}$/.test(sha256 || "") || !Number.isSafeInteger(size) || size < 0 || size > 32 * 1024 * 1024) {
+      await response.body?.cancel();
+      throw new Error("Invalid replay structure model receipt.");
     }
-    descriptor ||= replayModelAssetDescriptor(extraction);
-    if (!descriptor) {
-      if (automaticError && extraction?.match?.modHashes?.length) throw automaticError;
-      return false;
-    }
+    return { sha256, response };
+  }
+
+  async function loadReplayVisualBundle(extraction, descriptor) {
     let pending = battlefieldVisualAssetPromises.get(descriptor.sha256);
     if (!pending) {
       pending = (async () => {
-        const source = descriptor.automatic ? replayVisualApiBaseUrl : new URL(document.baseURI);
-        const url = new URL(descriptor.path, source);
-        if (url.origin !== source.origin) throw new Error("Unexpected replay model asset origin.");
-        const response = await fetch(url, { cache: "force-cache" });
+        let response = descriptor.response;
+        if (!response) {
+          const source = descriptor.automatic ? replayVisualApiBaseUrl : new URL(document.baseURI);
+          const url = new URL(descriptor.path, source);
+          if (url.origin !== source.origin) throw new Error("Unexpected replay model asset origin.");
+          response = await fetch(url, { cache: "force-cache", signal: AbortSignal.timeout(20000) });
+        }
         if (!response.ok) throw new Error("Custom model download failed (HTTP " + response.status + ").");
         const bytes = await response.arrayBuffer();
         if (bytes.byteLength > 32 * 1024 * 1024 || await calculateReplaySha256(bytes) !== descriptor.sha256) {
@@ -4386,10 +4401,6 @@
         }
         const visuals = JSON.parse(textDecoder.decode(bytes));
         if (visuals.schema !== 1 || !visuals.bodyDefs || !visuals.models) throw new Error("Invalid custom model data.");
-        if ((descriptor.automatic || descriptor.modHashes)
-            && JSON.stringify(visuals.modHashes) !== JSON.stringify(extraction?.match?.modHashes || [])) {
-          throw new Error("Replay model stack does not match.");
-        }
         const assets = new Map([...Object.entries(visuals.models), ...Object.entries(visuals.textures || {})]);
         const { registerUnitPieModels } = await import("./mapmaker/js/pie.js");
         registerUnitPieModels(assets);
@@ -4397,8 +4408,38 @@
       })();
       battlefieldVisualAssetPromises.set(descriptor.sha256, pending);
       pending.catch(() => battlefieldVisualAssetPromises.delete(descriptor.sha256));
+    } else {
+      await descriptor.response?.body?.cancel();
     }
-    Object.defineProperty(extraction, "battlefieldVisuals", { value: await pending, enumerable: false });
+    const visuals = await pending;
+    if ((descriptor.response || descriptor.automatic || descriptor.modHashes)
+        && JSON.stringify(visuals.modHashes) !== JSON.stringify(extraction?.match?.modHashes || [])) {
+      throw new Error("Replay model stack does not match.");
+    }
+    if (descriptor.response && (visuals.gameVersion !== extraction?.format?.gameVersion || !visuals.structureDefs)) {
+      throw new Error("Replay structure model version does not match.");
+    }
+    return visuals;
+  }
+
+  async function loadReplayModelAssets(extraction, publishedResult) {
+    if (!extraction?.match?.modHashes?.length && extraction?.match?.isMapMod !== true) return false;
+    const fallback = replayModelAssetDescriptor(extraction);
+    let visuals;
+    try {
+      const descriptor = publishedResult.usesPublicBattlefield
+        ? await publicReplayModelDescriptor(latestReplaySha256, publishedResult.publicBattlefieldMatchId)
+        : await automaticReplayModelDescriptor(extraction);
+      if (descriptor) visuals = await loadReplayVisualBundle(extraction, descriptor);
+    } catch (error) {
+      if (!fallback) throw error;
+    }
+    if (fallback && (!visuals || (publishedResult.usesPublicBattlefield && fallback.includesUnitModels))) {
+      const existing = await loadReplayVisualBundle(extraction, fallback);
+      visuals = visuals ? { ...existing, ...visuals, bodyDefs: existing.bodyDefs } : existing;
+    }
+    if (!visuals) return false;
+    Object.defineProperty(extraction, "battlefieldVisuals", { value: visuals, enumerable: false });
     return true;
   }
 
@@ -6985,7 +7026,8 @@
           latestExtraction.mapTerrainError = error.message || "Map terrain could not be loaded.";
         }
         try {
-          await loadReplayModelAssets(latestExtraction, !publishedResult.usesPublicBattlefield);
+          if (latestExtraction.match.modHashes.length || latestExtraction.match.isMapMod) setStatus("Loading replay models…");
+          await loadReplayModelAssets(latestExtraction, publishedResult);
         } catch (error) {
           latestExtraction.modelAssetsError = error.message || "Custom model assets could not be loaded.";
         }

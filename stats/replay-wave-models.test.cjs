@@ -42,7 +42,8 @@ test('custom definitions are scoped to a replay and do not overwrite stock libra
  ctx.battlefieldExtraction={};assert.equal(ctx.battlefieldReplayModelLibrary(base),base);
 });
 test('model downloads fail closed on a bad checksum before importing or registering models',async()=>{
- const ctx=context({battlefieldVisualAssetPromises:new Map(),fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}),calculateReplaySha256:async()=>'bad'});
- for(const name of ['replayModelAssetDescriptor','loadReplayModelAssets'])vm.runInContext(fn(name),ctx);
- await assert.rejects(ctx.loadReplayModelAssets({match:{modHashes:['63b5333af9cd97c5dd8b132733a693727c068c45f08e8f58e91bf3afcf065d97']}}),/checksum/);
+ const ctx=context({AbortSignal,battlefieldVisualAssetPromises:new Map(),fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}),calculateReplaySha256:async()=>'bad'});
+ for(const name of ['replayModelAssetDescriptor','loadReplayVisualBundle'])vm.runInContext(fn(name),ctx);
+ const extraction={match:{modHashes:['63b5333af9cd97c5dd8b132733a693727c068c45f08e8f58e91bf3afcf065d97']}};
+ await assert.rejects(ctx.loadReplayVisualBundle(extraction,ctx.replayModelAssetDescriptor(extraction)),/checksum/);
 });

@@ -160,20 +160,33 @@ export function participantResult(game, player) {
   return 'unknown';
 }
 
+export function recordedDeparture(game, player) {
+  if (game.status !== 'incomplete' || game.modsVerified !== true || player.resultReason !== 'recorded-departure'
+      || !Number.isSafeInteger(player.leftAtMilliseconds) || player.leftAtMilliseconds <= 0
+      || !Number.isSafeInteger(game.durationMilliseconds) || player.leftAtMilliseconds >= game.durationMilliseconds) return null;
+  return {label: 'Left game', result: 'left', title: 'The replay records a player departure before the match ended.'};
+}
+
 export function matchResults(game) {
   const wave = waveResult(game);
   if (wave) return [wave];
   const labels = {winner: 'Win', loser: 'Lost', contender: 'Draw'};
-  const players = (game.participants || []).filter(player => participantResult(game, player) !== 'unknown');
+  const players = (game.participants || []).filter(player =>
+    participantResult(game, player) !== 'unknown' || recordedDeparture(game, player));
   if (!players.length) return [{label: game.status === 'pending' ? 'Awaiting analysis' : 'Result unavailable', result: 'unknown',
     title: game.modsVerified !== true ? 'The exact mod has not been verified.' : 'No verified final result or matched host ending is available.'}];
-  const results = players.map(player => ({name: player.name, result: participantResult(game, player),
-    label: player.resultReason === 'departure' ? 'Left game (loss)' : labels[participantResult(game, player)]}));
+  const results = players.map(player => {
+    const departure = recordedDeparture(game, player);
+    if (departure) return {name: player.name, ...departure};
+    const result = participantResult(game, player);
+    return {name: player.name, result, label: player.resultReason === 'departure' ? 'Left game (loss)' : labels[result]};
+  });
   if (game.status !== 'confirmed') for (const name of game.players || []) {
     if (!players.some(player => player.name === name)) results.push({name, result: 'unknown', label: 'Result unavailable'});
   }
   if (results.every(player => player.result === results[0].result)) {
-    return [{label: results[0].label, result: results[0].result}];
+    const {label, result, title} = results[0];
+    return [{label, result, ...(title ? {title} : {})}];
   }
   return results.map(player => ({...player, label: `${player.name}: ${player.label}`}));
 }

@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {combineRulesets, combineModNames, moddedArcSnapshot, modMedals, medalPointValue, rankAllMods, replaySource, matchResults} from '../stats/wavehoster-data.mjs';
 
+test('recorded departures identify players without implying a loss or filling in other results', () => {
+  const game = {status: 'incomplete', modsVerified: true, durationMilliseconds: 5000,
+    players: ['Left', 'Stayed'], participants: [{name: 'Left', result: null,
+      resultReason: 'recorded-departure', leftAtMilliseconds: 4000}]};
+  assert.deepEqual(matchResults(game).map(({label, result}) => [label, result]),
+    [['Left: Left game', 'left'], ['Stayed: Result unavailable', 'unknown']]);
+  assert.equal(matchResults({...game, players: ['Left']})[0].label, 'Left game');
+  assert.equal(matchResults({...game, modsVerified: false})[0].label, 'Result unavailable');
+  assert.equal(matchResults({...game, durationMilliseconds: 4000})[0].label, 'Result unavailable');
+});
+
 test('Wave-Defense ranks a verified clear on a newer release above all older wins', () => {
   const player = (id, wins, bestScore) => ({id, name: id, games: 3, wins, bestScore});
   const clear = (id, score, gameId) => ({id: gameId, map: 'Wave-Defense', group: 'new',

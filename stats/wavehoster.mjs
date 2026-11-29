@@ -1,5 +1,5 @@
 import {withLoading} from './loading-screen.mjs';
-import {moddedArcSnapshot, combineModNames, modMedals, medalPointValue, rankAllMods, replaySource, matchResults, participantResult, waveResult} from './wavehoster-data.mjs?v=20261124-arc-replay-1';
+import {moddedArcSnapshot, combineModNames, modMedals, medalPointValue, rankAllMods, replaySource, matchResults, participantResult, recordedDeparture, waveResult} from './wavehoster-data.mjs?v=20261129-departures';
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261124-arc-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 
@@ -371,9 +371,11 @@ function render() {
     const participant = profile ? game.participants.find(player => player.id === profile.id) : null;
     if (participant) {
       const wave = waveResult(game);
-      const outcome = wave?.result || participantResult(game, participant);
-      const result = wave?.label || (participant.resultReason === 'departure' ? 'Left game (loss)' : ({winner: 'Win', loser: 'Lost', contender: 'Draw'})[outcome]) || 'Result unavailable';
-      cell(row, result, 'wave-result-' + outcome);
+      const departure = recordedDeparture(game, participant);
+      const outcome = wave?.result || departure?.result || participantResult(game, participant);
+      const result = wave?.label || departure?.label || (participant.resultReason === 'departure' ? 'Left game (loss)' : ({winner: 'Win', loser: 'Lost', contender: 'Draw'})[outcome]) || 'Result unavailable';
+      const resultCell = cell(row, result, 'wave-result-' + outcome);
+      if (departure) resultCell.title = departure.title;
       cell(row, participant.score === null ? '—' : number(participant.score));
     } else cell(row, game.players.join(', ') || 'No human player recorded');
     const seconds = Math.floor(game.durationMilliseconds / 1000);

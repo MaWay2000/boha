@@ -1304,6 +1304,7 @@
         map: game.map || "Unknown",
         mapHash: typeof game.hash === "string" ? game.hash.toLowerCase() : "",
         modHashes: Array.isArray(game.modHashes) ? game.modHashes.map((hash) => String(hash).toLowerCase()) : [],
+        isMapMod: typeof game.isMapMod === "boolean" ? game.isMapMod : null,
         maxPlayers: game.maxPlayers,
         type: game.type,
         alliance: game.alliance,
@@ -4316,6 +4317,18 @@
 
   function replayModelAssetDescriptor(extraction) {
     const hashes = extraction?.match?.modHashes || [];
+    const canmoreStack = [
+      "38d4b90cb1636da0e445284e8d32102a4802a4ae6170fd72739485a0f2388bb1",
+      "a4fc771cfdc9af10b289a9a438e524f7d1bf9c71ab3403d8b03940b52a2f9f36"
+    ];
+    if (extraction?.format?.gameVersion === "4.7.0" && extraction.match.isMapMod === false
+        && hashes.length === canmoreStack.length && canmoreStack.every((hash, index) => hashes[index] === hash)) {
+      return {
+        path: "stats/models/more-fortress-canmore-structures-75befd9d3649.json",
+        sha256: "75befd9d3649fed998bb955d7a4b9862e5ceb4c31c2cdda03a6958646c0af385",
+        modHashes: canmoreStack
+      };
+    }
     const fortressStack = ["19d58e8d729387e11d431247fb6d5c24965b4814b7018a4bad3be3cc51b6b73b","ffc45b6b9eac5d902262f2c082a0062745d2f5d2165d06e607ea3b7628b7a37f"];
     if (hashes.length === 2 && fortressStack.every(hash => hashes.includes(hash))) return {
       path: "stats/models/more-fortress-survival-39b4f34a317b.json",
@@ -4373,7 +4386,10 @@
         }
         const visuals = JSON.parse(textDecoder.decode(bytes));
         if (visuals.schema !== 1 || !visuals.bodyDefs || !visuals.models) throw new Error("Invalid custom model data.");
-        if (descriptor.automatic && JSON.stringify(visuals.modHashes) !== JSON.stringify(extraction?.match?.modHashes || [])) throw new Error("Replay model stack does not match.");
+        if ((descriptor.automatic || descriptor.modHashes)
+            && JSON.stringify(visuals.modHashes) !== JSON.stringify(extraction?.match?.modHashes || [])) {
+          throw new Error("Replay model stack does not match.");
+        }
         const assets = new Map([...Object.entries(visuals.models), ...Object.entries(visuals.textures || {})]);
         const { registerUnitPieModels } = await import("./mapmaker/js/pie.js");
         registerUnitPieModels(assets);

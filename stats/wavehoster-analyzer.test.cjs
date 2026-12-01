@@ -140,6 +140,16 @@ test('saved Arc results match a unique human name when the detail API is unavail
   assert.ok(extraction.players.every(player => player.summary === null));
 });
 
+test('BOHA-hosted Wave-Defense replays load public battlefield telemetry', async () => {
+  const game = {...wave.games[0], id: 'boha-B5-20261201_025318_multiplay_p13', status: 'stats-only', modsVerified: true};
+  const engineAnalysis = {extended: {tacticalReplay: {exactObjectPositions: true, positionFrames: [{time: 0, droids: [], structures: []}]}}};
+  const {load, calls} = runner({wavePayload: {...wave, games: [game]}, battlefield: {replaySha256: hash, engineAnalysis}});
+  const result = await load(hash, '');
+  assert.equal(result.engineAnalysis, engineAnalysis);
+  assert.equal(result.usesPublicBattlefield, true);
+  assert.ok(calls.every(url => !url.includes('/matches/')));
+});
+
 test('published Arc matches load exact positions without requesting private match details', async () => {
   const game = {...wave.games[0], status: 'confirmed', modsVerified: true,
     participants: [{name: 'Arc player', result: 'loser', score: 475, kills: 12}]};

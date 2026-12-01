@@ -1,7 +1,6 @@
 (function () {
   const replayVisualApiBaseUrl = new URL("https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/");
   const arcBattlefieldRelayUrl = "https://onit.lt/wzstats/arc-battlefield.php";
-  const publicReplayModelsUrl = new URL("https://desktop-0467j9q.tail41fd3a.ts.net/arc-battlefield/models/");
   const wzstatsPublishedUrl = new URL("stats/published/matches.json", document.baseURI);
   const replayFile = document.getElementById("replayFile");
   const replayFileName = document.getElementById("replayFileName");
@@ -614,8 +613,8 @@
             const directUrl = /^\d{8}_\d{6}_\d+$/.test(game.id)
               ? `https://api.wavehoster.net/v1/replays/${game.id}`
               : `https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/replays/${game.replaySha256}`;
-            hasPublicArcBattlefield = directUrl.startsWith("https://api.wavehoster.net/")
-              && (Boolean(game.modsVerified) || game.id === replayId);
+            hasPublicArcBattlefield = Boolean(game.modsVerified) && ["confirmed", "stats-only"].includes(game.status)
+              && /^(?:\d{8}_\d{6}_\d+|boha-B[1-9]\d{0,2}-\d{8}_\d{6}_multiplay_p\d{1,2})$/.test(game.id);
             match = {id: game.matchId, replay_sha256: game.replaySha256,
               started_at: game.startedAt, replay_url: directUrl, players: []};
           }
@@ -4365,14 +4364,12 @@
 
   async function publicReplayModelDescriptor(replaySha, matchId) {
     if (!/^[a-f0-9]{64}$/.test(replaySha || "")) return null;
-    const path = matchId == null ? replaySha : `${Number(matchId)}/${replaySha}`;
-    const url = new URL(path, publicReplayModelsUrl);
-    const fetchModels = (options = {}) => fetch(url, { cache: "force-cache", redirect: "error",
-      signal: AbortSignal.timeout(50000), ...options });
-    const response = await fetchModels().catch((error) => {
-      if (!(error instanceof TypeError)) throw error;
-      return fetchModels({ targetAddressSpace: "local" });
-    });
+    const url = new URL(arcBattlefieldRelayUrl);
+    url.searchParams.set("models", "1");
+    url.searchParams.set("sha", replaySha);
+    if (matchId != null) url.searchParams.set("research", String(Number(matchId)));
+    const response = await fetch(url, { cache: "force-cache", redirect: "error",
+      signal: AbortSignal.timeout(50000), credentials: "omit" });
     if (!response.ok) throw new Error(`Replay structure models are unavailable (HTTP ${response.status}).`);
     const sha256 = response.headers.get("X-Replay-Model-SHA256");
     const size = Number(response.headers.get("Content-Length"));
@@ -6942,44 +6939,11 @@
     latestReplayId = extractReplayId(url.href);
     latestReplaySha256 = extractReplaySha256(url.href);
     setStatus("Downloading replay…");
-    const download = async (href) => {
-      const response = await fetch(href, {signal: AbortSignal.timeout(30000)});
-      if (!response.ok) throw new Error(`Replay download failed with HTTP ${response.status}.`);
-      return response.arrayBuffer();
-    };
-    try {
-      return await download(url.href);
-    } catch (downloadError) {
-      if (latestReplaySha256 && url.origin === "https://desktop-0467j9q.tail41fd3a.ts.net"
-          && /^\/wzstats\/api\/v1\/replays\/[a-f0-9]{64}$/.test(url.pathname)) {
-        const response = await fetch(new URL("stats/published/wavehoster.json", document.baseURI),
-          {cache: "no-store", signal: AbortSignal.timeout(8000)});
-        if (!response.ok) throw downloadError;
-        const index = await response.json();
-        const game = index.format === 1 && index.source === "WaveHoster" && index.games?.find(item =>
-          item.replaySha256 === latestReplaySha256 && /^\d{8}_\d{6}_\d+$/.test(item.id));
-        if (!game) throw downloadError;
-        setStatus("Downloading replay from WaveHoster…");
-        const bytes = await download(`https://api.wavehoster.net/v1/replays/${game.id}`);
-        if (await calculateReplaySha256(bytes) !== latestReplaySha256) {
-          throw new Error("The downloaded replay does not match the saved replay checksum.");
-        }
-        latestReplayId = game.id;
-        return bytes;
-      }
-      // Some upstream files are plain WZrp despite Content-Encoding: br.
-      // Browsers cannot ignore that header; use our verified stored copy.
-      if (url.origin !== "https://warzone2100.retropaganda.info" || !latestReplayId) {
-        throw downloadError;
-      }
-      const indexResponse = await fetch(wzstatsPublishedUrl, { cache: "no-store", signal: AbortSignal.timeout(10000) });
-      if (!indexResponse.ok) throw downloadError;
-      const index = await indexResponse.json();
-      const match = (index.matches || []).find(item => String(item.source_match_id) === latestReplayId);
-      if (!match || !/^[a-f0-9]{64}$/.test(match.replay_sha256 || "")) throw downloadError;
-      setStatus("Downloading stored replay copy…");
-      return download(`https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/replays/${match.replay_sha256}`);
-    }
+    const {downloadReplay} = await import("./replay-download.mjs?v=20261201-public-replays-1");
+    const downloaded = await downloadReplay(url.href, {baseUrl: document.baseURI, onProgress: setStatus});
+    latestReplaySha256 = downloaded.sha256;
+    latestReplayId = downloaded.replayId || latestReplayId;
+    return downloaded.bytes;
   }
 
   async function analyzeReplay(allowPublishedBattlefield = false) {

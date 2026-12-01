@@ -594,7 +594,7 @@
         modalFrame.classList.remove("is-ready");
         modal.hidden = false;
         document.body.classList.add("replay-analyzer-modal-open");
-        modalFrame.src = `replay-analyzer.html?v=20261125-replay-compact-ratio-1&replay=${encodeURIComponent(pendingReplayUrl)}`;
+        modalFrame.src = `replay-analyzer.html?v=20261201-public-replays-1&replay=${encodeURIComponent(pendingReplayUrl)}`;
         modalFrame.focus();
       }
 
@@ -820,17 +820,13 @@
             downloadButton.textContent = "Downloading";
 
             try {
-              const response = await fetch(replayUrlToDownload);
-              if (!response.ok) {
-                throw new Error(`Replay download failed with HTTP ${response.status}.`);
-              }
-
-              const replayBlob = await response.blob();
+              const {downloadReplay} = await import("./replay-download.mjs?v=20261201-public-replays-1");
+              const downloaded = await downloadReplay(replayUrlToDownload, {baseUrl: document.baseURI});
+              const replayBlob = new Blob([downloaded.bytes], {type: "application/octet-stream"});
               const blobUrl = URL.createObjectURL(replayBlob);
-              const replayPath = new URL(replayUrlToDownload).pathname;
               const downloadLink = frameDocument.createElement("a");
               downloadLink.href = blobUrl;
-              downloadLink.download = replayPath.slice(replayPath.lastIndexOf("/") + 1) || "replay.wzrp";
+              downloadLink.download = `${downloaded.replayId || downloaded.sha256 || "replay"}.wzrp`;
               frameDocument.body.append(downloadLink);
               downloadLink.click();
               downloadLink.remove();

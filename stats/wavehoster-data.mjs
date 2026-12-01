@@ -213,7 +213,7 @@ export function replaySource(game) {
   const id = String(game.id || '');
   const replayUrl = /^\d{8}_\d{6}_\d+$/.test(id)
     ? 'https://api.wavehoster.net/v1/replays/' + id
-    : /^[a-f0-9]{64}$/.test(hash) ? 'https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/replays/' + hash : null;
+    : /^[a-f0-9]{64}$/.test(hash) ? 'https://onit.lt/wzstats/arc-battlefield.php?replay=1&sha=' + hash : null;
   return replayUrl ? {replayUrl, sourceLabel: 'WaveHoster', sourceUrl: 'https://api.wavehoster.net/v1/replays'} : null;
 }
 

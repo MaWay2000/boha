@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {assertNoPrivateFields} = require('./public-export.cjs');
-const ENDPOINT = 'https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/data/wavehoster.json';
+const ENDPOINT = 'https://onit.lt/wzstats/arc-battlefield.php?feed=1';
 function scalars(value, fields) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid WaveHoster record');
   const result = {};

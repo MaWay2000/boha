@@ -29,7 +29,10 @@ test('failed downloads leave the last public snapshot intact', async () => {
  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wave-publication-')), destination = path.join(directory, 'wavehoster.json');
  try {
   fs.writeFileSync(destination, 'previous');
-  await assert.rejects(sync({destination, fetcher: async () => ({ok: false, status: 503})}), /503/);
+  await assert.rejects(sync({destination, fetcher: async url => {
+   assert.equal(url, 'https://onit.lt/wzstats/arc-battlefield.php?feed=1');
+   return {ok: false, status: 503};
+  }}), /503/);
   assert.equal(fs.readFileSync(destination, 'utf8'), 'previous');
   fs.writeFileSync(destination, JSON.stringify(fixture()));
   assert.equal(await sync({destination, fetcher: async () => ({ok: true, arrayBuffer: async () => Buffer.from(JSON.stringify(fixture()))})}), true);

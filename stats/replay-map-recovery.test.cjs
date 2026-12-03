@@ -83,6 +83,15 @@ test('the verified archive contains terrain the production parser accepts', asyn
     assert.equal(terrain.heights.length,terrain.width*terrain.height);terrains.push(terrain);
   }
   const [oldMap,newMap]=terrains;
+  const mapHash = '74895578e14eb0e49774b6b1eb029a859c5d3fb969b97fa0bd494c5475e84ef1';
+  const descriptor = context.replayMapArchiveDescriptor({match: {map: 'Ng-TooBad', mapHash}});
+  assert.equal(context.replayMapArchiveDescriptor({match: {map: 'Ng-TooBad', mapHash: '0'.repeat(64)}}), null);
+  const archive = fs.readFileSync(path.join(__dirname, '..', descriptor.path));
+  assert.equal(crypto.createHash('sha256').update(archive).digest('hex'), descriptor.sha256);
+  const entries = await terrainContext.readEmbeddedZipEntries(new Uint8Array(archive), new Set(['game.map', 'ttypes.ttp']));
+  const terrain = terrainContext.parseEmbeddedMapTerrain(entries);
+  assert.equal(terrain.width * terrain.height, 32400);
+  assert.ok(terrain.maximumHeight > terrain.minimumHeight);
   const row=94*80;
   assert.equal(Array.from(newMap.heights.slice(row,row+80)).filter(h=>h===38).length,15,'v158 retains the approved 15-tile entrance');
   assert(newMap.heights[row+25]>200,'v158 closes the left bypass with a ridge');

@@ -1574,6 +1574,13 @@
   function replayMapArchiveDescriptor(extraction) {
     const map = String(extraction?.match?.map || "");
     const hash = String(extraction?.match?.mapHash || "").toLowerCase();
+    // Terrain from the GPL-2.0-or-later Ng-TooBad map. The original level file is included for attribution.
+    if (map === "Ng-TooBad" && hash === "74895578e14eb0e49774b6b1eb029a859c5d3fb969b97fa0bd494c5475e84ef1") {
+      return {
+        path: "stats/maps/ng-too-bad-terrain-74895578.wz",
+        sha256: "0c5d21833e96482f0f38cfbf8dc67248d219831fb62e69246d153522cc5859c9"
+      };
+    }
     // Match exact replay identities. v158 changed the terrain; older matches
     // must retain their original layout rather than inherit the newest map.
     if (map !== "Wave-Defense") return null;

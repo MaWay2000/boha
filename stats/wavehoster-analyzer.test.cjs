@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../replay-analyzer.js'), 'utf8');
-const code = source.slice(source.indexOf('  async function loadArcBattlefield('), source.indexOf('  function attachPublishedPlayerStats('));
+const code = source.slice(source.indexOf('  async function fetchBattlefieldTelemetry('), source.indexOf('  function attachPublishedPlayerStats('));
 const hash = 'a'.repeat(64);
 const wave = {format: 1, source: 'WaveHoster', games: [{id: '20261109_083951_7715', matchId: 42, replaySha256: hash}]};
 const detail = {replay_sha256: hash, telemetry: {engineAnalysis: {status: 'confirmed'}}, players: [
@@ -31,6 +31,31 @@ function runner({wavePayload = wave, livePayload = wavePayload, waveError = fals
   vm.runInContext(code, context);
   return {calls, load: context.loadWzstatsResult, context};
 }
+
+test('Battlefield retries HTTP 503 with increasing delays and stops at other statuses or the retry limit', async () => {
+  const {context} = runner();
+  const delays = [];
+  const messages = [];
+  let discarded = 0;
+  context.setTimeout = (callback, delay) => { delays.push(delay); callback(); };
+  context.setStatus = message => messages.push(message);
+  const statuses = [503, 503, 200];
+  context.fetch = async () => ({status: statuses.shift(), body: {cancel: async () => { discarded++; }}});
+  assert.equal((await context.fetchBattlefieldTelemetry('telemetry')).status, 200);
+  assert.deepEqual(delays, [1000, 3000]);
+  assert.equal(discarded, 2);
+  assert.match(messages.at(-1), /Retrying.*2\/3/);
+
+  delays.length = 0;
+  context.fetch = async () => ({status: 404});
+  assert.equal((await context.fetchBattlefieldTelemetry('telemetry')).status, 404);
+  assert.deepEqual(delays, []);
+
+  context.fetch = async () => ({status: 503});
+  assert.equal((await context.fetchBattlefieldTelemetry('telemetry')).status, 503);
+  assert.deepEqual(delays, [1000, 3000, 7000]);
+});
+
 test('a recent Bohan replay loads public stats and battlefield without the stale saved index', async () => {
   const liveMatch = {id: 9909, source: 'bohan', source_match_id: '1796278367983', replay_sha256: hash,
     players: [{position: 0, stats_source: 'replay-engine', result: 'winner', score: 110514, kills: 87}]};

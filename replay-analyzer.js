@@ -542,12 +542,21 @@
     tacticalReplay.ownersAreLobbyPositions = true;
   }
 
+  async function fetchBattlefieldTelemetry(url) {
+    const retryDelays = [1000, 3000, 7000];
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(18000) });
+      if (response.status !== 503 || attempt === retryDelays.length) return response;
+      await response.body?.cancel();
+      setStatus(`Battlefield telemetry is temporarily unavailable. Retrying… (${attempt + 1}/${retryDelays.length})`);
+      await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+    }
+  }
+
   async function loadArcBattlefield(replaySha256) {
     const url = new URL(arcBattlefieldRelayUrl);
     url.searchParams.set("sha", replaySha256);
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(18000)
-    });
+    const response = await fetchBattlefieldTelemetry(url);
     if (!response.ok) throw new Error(`Battlefield telemetry is unavailable (HTTP ${response.status}).`);
     const { replaySha256: reportedSha, engineAnalysis } = await response.json();
     if (reportedSha !== replaySha256) throw new Error("Replay battlefield identity mismatch.");
@@ -565,7 +574,9 @@
     url.searchParams.set("research", match.id);
     url.searchParams.set("sha", match.replay_sha256);
     if (includeBattlefield) url.searchParams.set("battlefield", "1");
-    const response = await fetch(url, { signal: AbortSignal.timeout(18000) });
+    const response = includeBattlefield
+      ? await fetchBattlefieldTelemetry(url)
+      : await fetch(url, { signal: AbortSignal.timeout(18000) });
     if (!response.ok) return null;
     const { replaySha256, researchActivity, powerTrades, engineAnalysis, winnerUnknown } = await response.json();
     if (replaySha256 !== match.replay_sha256) return null;

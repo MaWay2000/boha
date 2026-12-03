@@ -3331,6 +3331,8 @@ function renderRanks(accountList) {
       const hasDetails = Boolean(publicKeys.length || accountNames.length > 1);
       const expandKey = getAccountExpandKey(account);
       const medals = getPlayerLeaderboardRanks(account)
+        .filter(({ rank }) => rank <= 3)
+        .sort((left, right) => left.rank - right.rank)
         .map(({ leaderboard, rank }) => renderRankMedal(leaderboard, rank, true))
         .join("");
       const isExpanded = expandedAccounts.has(expandKey);

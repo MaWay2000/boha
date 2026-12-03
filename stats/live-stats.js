@@ -2435,15 +2435,17 @@ function getLeaderboardRankIndex() {
   return playerLeaderboardRanks;
 }
 
-function renderRankMedal(leaderboard, rank, showLeaderboard = false) {
+function renderRankMedal(leaderboard, rank, interactive = false) {
   const medal = [null, "gold", "silver", "bronze"][rank];
   if (!medal) return "";
   const label = escapeHtml(`${leaderboard} · #${rank} · ${medal} medal`);
   const image = `<img class="stats-rank-medal" src="assets/medals/${medal}.svg" width="16" height="20"
-    alt="${label}" title="${label}">`;
-  return showLeaderboard
-    ? `<span class="stats-rank-medal-chip" title="${label}">${image}<span aria-hidden="true">${escapeHtml(leaderboard)}</span></span>`
-    : image;
+    alt="${interactive ? "" : label}"${interactive ? "" : ` title="${label}"`}>`;
+  if (!interactive) return image;
+  const place = ["1st", "2nd", "3rd"][rank - 1];
+  const heading = `${place} place · ${medal[0].toUpperCase()}${medal.slice(1)}`;
+  return `<button type="button" class="stats-rank-medal-trigger" aria-label="${label}"
+    data-rank-medal="${heading}" data-medal-leaderboard="${escapeHtml(leaderboard)}">${image}</button>`;
 }
 
 function renderPlayerRankMenu(account, currentRank) {
@@ -3520,7 +3522,7 @@ function renderRanks(accountList) {
 
   ranksElement.querySelectorAll(".stats-rank-row[data-expand-account]").forEach((row) => {
     row.addEventListener("click", (event) => {
-      if (event.target.closest("a")) {
+      if (event.target.closest("a, .stats-rank-medal-trigger")) {
         return;
       }
 
@@ -4119,46 +4121,85 @@ function setupPlayerStatsTooltip() {
   tooltip.hidden = true;
   document.body.append(tooltip);
 
-  const selector = "[data-player-stats]";
-  const hide = () => { tooltip.hidden = true; };
-  const show = (event) => {
-    if (event.pointerType === "touch") return;
-    const chip = event.target.closest(selector);
-    if (!chip || chip.contains(event.relatedTarget)) return;
+  const medalSelector = ".stats-rank-medal-trigger";
+  const selector = `[data-player-stats], ${medalSelector}`;
+  let active = null;
+  let pinnedMedal = null;
+  const hide = () => {
+    tooltip.hidden = true;
+    active = null;
+    pinnedMedal = null;
+  };
 
-    tooltip.replaceChildren(...JSON.parse(chip.dataset.playerStats).map(([name, text, color]) => {
-      const row = document.createElement("div");
-      const value = document.createElement("strong");
-      value.className = "stats-player-stat-value";
-      value.textContent = text;
-      if (typeof color === "number") {
-        value.style.setProperty("--player-stat-color", `hsl(${color} 90% 72%)`);
-      } else if (color === "activity") {
-        value.classList.add("is-activity");
-      }
-      row.append(`${name}: `, value);
-      return row;
-    }));
+  const show = (chip) => {
+    active = chip;
+    const medalHeading = chip.dataset.rankMedal;
+    tooltip.classList.toggle("is-rank-medal-tip", Boolean(medalHeading));
+    if (medalHeading) {
+      const heading = document.createElement("strong");
+      heading.textContent = medalHeading;
+      const mode = document.createElement("div");
+      mode.textContent = chip.dataset.medalLeaderboard;
+      tooltip.replaceChildren(heading, mode);
+    } else {
+      tooltip.replaceChildren(...JSON.parse(chip.dataset.playerStats).map(([name, text, color]) => {
+        const row = document.createElement("div");
+        const value = document.createElement("strong");
+        value.className = "stats-player-stat-value";
+        value.textContent = text;
+        if (typeof color === "number") {
+          value.style.setProperty("--player-stat-color", `hsl(${color} 90% 72%)`);
+        } else if (color === "activity") {
+          value.classList.add("is-activity");
+        }
+        row.append(`${name}: `, value);
+        return row;
+      }));
+    }
     tooltip.hidden = false;
     const anchor = chip.getBoundingClientRect();
     const { width, height } = tooltip.getBoundingClientRect();
     const viewportWidth = document.documentElement.clientWidth;
     const left = Math.max(8, Math.min(anchor.left, viewportWidth - width - 8));
-    const top = anchor.bottom + height + 14 <= window.innerHeight
+    const frame = window.frameElement?.getBoundingClientRect();
+    const topEdge = frame ? Math.max(8, 8 - frame.top) : 8;
+    const bottomEdge = frame ? Math.min(window.innerHeight, window.parent.innerHeight - frame.top) : window.innerHeight;
+    const top = anchor.bottom + height + 14 <= bottomEdge
       ? anchor.bottom + 6
-      : Math.max(8, anchor.top - height - 6);
+      : Math.max(topEdge, anchor.top - height - 6);
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
   };
+  const enter = (event) => {
+    if (event.pointerType === "touch" || pinnedMedal) return;
+    const chip = event.target.closest(selector);
+    if (chip && !chip.contains(event.relatedTarget)) show(chip);
+  };
   const leave = (event) => {
     const chip = event.target.closest(selector);
-    if (chip && !chip.contains(event.relatedTarget)) hide();
+    if (!chip || chip !== active || chip.contains(event.relatedTarget)) return;
+    if (event.type === "pointerout" && (pinnedMedal || (chip.matches(medalSelector) && document.activeElement === chip))) return;
+    hide();
   };
 
-  document.addEventListener("pointerover", show);
+  document.addEventListener("pointerover", enter);
   document.addEventListener("pointerout", leave);
-  document.addEventListener("focusin", show);
+  document.addEventListener("focusin", enter);
   document.addEventListener("focusout", leave);
+  document.addEventListener("click", (event) => {
+    const medal = event.target.closest(medalSelector);
+    if (!medal || medal === pinnedMedal) {
+      if (pinnedMedal) hide();
+      return;
+    }
+    pinnedMedal = medal;
+    show(medal);
+  });
+  if (ranksElement) {
+    new MutationObserver(() => {
+      if (active && !active.isConnected) hide();
+    }).observe(ranksElement, { childList: true });
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hide();
   });

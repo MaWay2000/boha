@@ -1511,35 +1511,38 @@ main {
 .stats-player-rank-medals {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 4px;
+  gap: 2px;
   margin-top: 4px;
 }
 
-.stats-rank-medal-chip,
+.stats-rank-medal-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: help;
+}
+
+.stats-rank-medal-trigger:hover,
+.stats-rank-medal-trigger:focus-visible {
+  background: rgba(99, 223, 245, 0.12);
+}
+
+.stats-rank-medal-trigger:focus-visible {
+  outline: 2px solid #82e9ff;
+  outline-offset: 1px;
+}
+
 .stats-games-filter-medal {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-
-.stats-rank-medal-chip {
-  max-width: 100%;
-  padding: 1px 5px 1px 3px;
-  border: 1px solid rgba(109, 232, 255, 0.18);
-  border-radius: 6px;
-  background: rgba(109, 232, 255, 0.06);
-  color: #b6d2e4;
-  font: 500 0.68rem/1.2 "Space Grotesk", sans-serif;
-  text-align: left;
-}
-
-.stats-rank-medal-chip > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.stats-games-filter-medal {
   justify-content: center;
+  gap: 4px;
 }
 
 .stats-player-rank-option:hover,
@@ -2233,6 +2236,21 @@ main {
 
 .stats-player-stat-value {
   color: var(--player-stat-color, inherit);
+}
+
+.stats-player-stat-tooltip.is-rank-medal-tip {
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border-color: #377c91;
+  border-radius: 4px;
+  background: #071b26;
+  color: #cce7f1;
+  font: 500 12px/1.5 "Oxanium", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.stats-player-stat-tooltip.is-rank-medal-tip > strong {
+  color: #f0d48e;
 }
 
 .stats-player-stat-value.is-activity {

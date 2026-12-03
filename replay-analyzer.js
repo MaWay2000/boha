@@ -587,6 +587,22 @@
     };
   }
 
+  async function loadLiveBohanMatch(replaySha256, replayId) {
+    const identity = /^[a-f0-9]{64}$/.test(replaySha256 || "") ? replaySha256
+      : /^\d{10,17}$/.test(String(replayId || "")) ? String(replayId) : null;
+    if (!identity) return null;
+    const url = new URL(arcBattlefieldRelayUrl);
+    url.searchParams.set("match", identity);
+    const response = await fetch(url, {cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(10000)});
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const match = payload.match;
+    if (match?.source !== "bohan" || !Number.isSafeInteger(match.id) || match.id < 1 || !Array.isArray(match.players)
+        || !/^[a-f0-9]{64}$/.test(payload.replaySha256 || "") || match.replay_sha256 !== payload.replaySha256
+        || (replaySha256 ? payload.replaySha256 !== replaySha256 : String(match.source_match_id) !== String(replayId))) return null;
+    return match;
+  }
+
   async function loadWzstatsResult(replaySha256, replayId, includeBattlefield = true) {
     if (!replaySha256 && !replayId) {
       return null;
@@ -636,6 +652,7 @@
       }
     }
 
+    if (!match) match = await loadLiveBohanMatch(replaySha256, replayId).catch(() => null);
     if (!match) {
       const matchesResponse = await fetch(wzstatsPublishedUrl, { cache: "no-store", signal: AbortSignal.timeout(10000) });
       if (!matchesResponse.ok) {
@@ -6939,7 +6956,7 @@
     latestReplayId = extractReplayId(url.href);
     latestReplaySha256 = extractReplaySha256(url.href);
     setStatus("Downloading replay…");
-    const {downloadReplay} = await import("./replay-download.mjs?v=20261201-public-replays-1");
+    const {downloadReplay} = await import("./replay-download.mjs?v=20261203-live-match-lookup-1");
     const downloaded = await downloadReplay(url.href, {baseUrl: document.baseURI, onProgress: setStatus});
     latestReplaySha256 = downloaded.sha256;
     latestReplayId = downloaded.replayId || latestReplayId;

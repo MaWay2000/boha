@@ -81,6 +81,18 @@ export async function downloadReplay(value, {fetcher = fetch, baseUrl = import.m
       if (game) return download(publicReplayUrl(game.replaySha256), game.replaySha256, game.id);
     }
     if (url.origin === bohanOrigin && /^\/replays\/\d+\.wzrp$/.test(url.pathname)) {
+      let live;
+      try {
+        const response = await fetcher(`${relay}?match=${id}`,
+          {cache: 'no-store', signal: AbortSignal.timeout(10000), credentials: 'omit'});
+        if (response.ok) live = await response.json();
+      } catch (_) { /* The saved publication remains available during a relay outage. */ }
+      const current = live?.match;
+      if (current?.source === 'bohan' && Number.isSafeInteger(current.id) && current.id > 0
+          && String(current.source_match_id) === id && hashPattern.test(live.replaySha256 || '')
+          && current.replay_sha256 === live.replaySha256) {
+        return download(publicReplayUrl(live.replaySha256, current.id), live.replaySha256);
+      }
       const response = await fetcher(new URL('stats/published/matches.json', baseUrl),
         {cache: 'no-store', signal: AbortSignal.timeout(10000), credentials: 'omit'});
       if (response.ok) {

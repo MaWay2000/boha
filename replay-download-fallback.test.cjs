@@ -82,10 +82,27 @@ test('Bohan transfer-decoding failures use an allowlisted published match', asyn
   await downloadReplay('https://warzone2100.retropaganda.info/replays/1791721516542.wzrp', {baseUrl, fetcher: async url => {
     calls.push(String(url));
     if (calls.length === 1) throw new TypeError('NetworkError');
-    if (calls.length === 2) return {ok: true, json: async () => ({matches: [{id: 42, source_match_id: '1791721516542', replay_sha256: sha}]})};
+    if (String(url).includes('?match=')) return {ok: false, status: 404};
+    if (String(url).includes('matches.json')) return {ok: true, json: async () => ({matches: [{id: 42, source_match_id: '1791721516542', replay_sha256: sha}]})};
     return clean();
   }});
   assert.equal(calls.at(-1), relay + '&research=42');
+});
+
+test('a new Bohan replay recovers through the live public lookup before any saved index', async () => {
+  const {downloadReplay} = await load();
+  const calls = [];
+  const replayId = '1796278367983';
+  const result = await downloadReplay(`https://warzone2100.retropaganda.info/replays/${replayId}.wzrp`, {baseUrl, fetcher: async url => {
+    calls.push(String(url));
+    if (calls.length === 1) throw new TypeError('NetworkError');
+    if (String(url).includes('?match=')) return {ok: true,json: async()=>({replaySha256: sha,
+      match: {id: 9909,source: 'bohan',source_match_id: replayId,replay_sha256: sha}})};
+    assert(!String(url).includes('matches.json'));
+    return clean();
+  }});
+  assert.equal(calls.at(-1), relay + '&research=9909');
+  assert.equal(result.sha256, sha);
 });
 
 test('unrelated origins do not trigger recovery requests', async () => {

@@ -6,7 +6,7 @@ const wave = {format: 1, source: 'WaveHoster', games: [{id: '20261109_083951_771
 const detail = {replay_sha256: hash, telemetry: {engineAnalysis: {status: 'confirmed'}}, players: [
   {position_number: 1, stats_source: 'replay-engine', result: 'loser', score: 475, kills: 12, raw_json: '{}'}]};
 function runner({wavePayload = wave, livePayload = wavePayload, waveError = false, liveError = waveError,
-  liveHang = false, match = detail, detailStatus = 200, battlefield = null, research = null, publicPlayers = []} = {}) {
+  liveHang = false, match = detail, detailStatus = 200, battlefield = null, research = null, publicPlayers = [], liveMatch = null, mainIndexError = false} = {}) {
   const calls = [];
   const context = vm.createContext({URL, AbortController, AbortSignal,
     setTimeout: (callback, time) => setTimeout(callback, liveHang ? 5 : time), clearTimeout,
@@ -22,7 +22,8 @@ function runner({wavePayload = wave, livePayload = wavePayload, waveError = fals
         return {ok: true, json: async () => livePayload};
       }
       if (url.includes('wavehoster.json')) { if (waveError) throw Error('modded index offline'); return {ok: true, json: async () => wavePayload}; }
-      if (url === 'main-index') return {ok: true, json: async () => ({matches: [{id: 9, source: 'bohan', replay_sha256: hash, source_match_id: '1234567890123', players: publicPlayers}]})};
+      if (url === 'main-index') { if (mainIndexError) throw Error('saved index unavailable'); return {ok: true, json: async () => ({matches: [{id: 9, source: 'bohan', replay_sha256: hash, source_match_id: '1234567890123', players: publicPlayers}]})}; }
+      if (url.includes('?match=')) return {ok: Boolean(liveMatch), status: liveMatch ? 200 : 404, json: async () => ({replaySha256: hash, match: liveMatch})};
       if (url.includes('?research=')) return {ok: Boolean(research), json: async () => research};
       if (url.includes('/arc-battlefield.php?')) return {ok: Boolean(battlefield), status: battlefield ? 200 : 404, json: async () => battlefield};
       return {ok: detailStatus === 200, status: detailStatus, json: async () => ({match})};
@@ -30,6 +31,30 @@ function runner({wavePayload = wave, livePayload = wavePayload, waveError = fals
   vm.runInContext(code, context);
   return {calls, load: context.loadWzstatsResult, context};
 }
+test('a recent Bohan replay loads public stats and battlefield without the stale saved index', async () => {
+  const liveMatch = {id: 9909, source: 'bohan', source_match_id: '1796278367983', replay_sha256: hash,
+    players: [{position: 0, stats_source: 'replay-engine', result: 'winner', score: 110514, kills: 87}]};
+  const engineAnalysis = {extended: {tacticalReplay: {exactObjectPositions: true,
+    positionFrames: [{time: 0, droids: [[1, 0, 128, 128, 100, 0, 0, 0]], structures: []}]}}};
+  const {load,calls} = runner({wavePayload: {...wave,games: []}, liveMatch, mainIndexError: true,
+    detailStatus: 404, research: {replaySha256: hash, researchActivity: [], powerTrades: [], engineAnalysis}});
+  const result = await load(hash, liveMatch.source_match_id);
+  assert.equal(result.playerData[0].score, 110514);
+  assert.equal(result.playerData[0].kills, 87);
+  assert.equal(result.engineAnalysis, engineAnalysis);
+  assert.equal(result.usesPublicBattlefield, true);
+  assert.ok(calls.every(url => url !== 'main-index' && !url.includes('/matches/')));
+});
+
+test('a live lookup with the wrong replay identity cannot supply player stats', async () => {
+  const liveMatch = {id: 9909, source: 'bohan', replay_sha256: 'b'.repeat(64),
+    players: [{position: 0, stats_source: 'replay-engine', score: 999999}]};
+  const {load,calls} = runner({wavePayload: {...wave,games: []}, liveMatch});
+  const result = await load(hash, '1234567890123');
+  assert.ok(calls.includes('main-index'));
+  assert.ok(result.playerData.every(player=>player.score!==999999));
+});
+
 test('modded Analyze attaches the cached engine result without fetching the main match index', async () => {
   const {calls, load} = runner();
   const result = await load(hash, '');

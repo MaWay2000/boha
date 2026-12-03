@@ -1440,7 +1440,8 @@
       }
       const name = textDecoder.decode(archive.subarray(nameStart, nameEnd)).toLowerCase();
       const normalizedName = name.split("/").pop();
-      if (requested.has(normalizedName)) {
+      const entryName = normalizedName.endsWith(".lev") && requested.has(".lev") ? ".lev" : normalizedName;
+      if (requested.has(entryName)) {
         if (localOffset + 30 > archive.length || view.getUint32(localOffset, true) !== 0x04034b50) {
           throw new Error("The embedded map ZIP local entry is invalid.");
         }
@@ -1452,10 +1453,10 @@
           throw new Error("The embedded map ZIP data is truncated.");
         }
         entries.set(
-          normalizedName,
+          entryName,
           await decompressZipEntry(archive.slice(dataStart, dataEnd), method, uncompressedSize)
         );
-        requested.delete(normalizedName);
+        requested.delete(entryName);
       }
       offset = nameEnd + extraLength + commentLength;
     }
@@ -1535,6 +1536,11 @@
       } catch (error) {
         tileset = "arizona";
       }
+    } else if (entries.has(".lev")) {
+      // Older maps declare their campaign tileset in the level dataset.
+      const legacyLevel = textDecoder.decode(entries.get(".lev"));
+      const campaign = /^[ \t]*dataset[ \t]+MULTI_(?:CAM_|T\d+_C)([123])(?=\s|$)/im.exec(legacyLevel)?.[1];
+      if (campaign) tileset = ["arizona", "urban", "rockies"][Number(campaign) - 1];
     }
     if (tileset.includes("urban")) tileset = "urban";
     else if (tileset.includes("rock")) tileset = "rockies";
@@ -1560,7 +1566,7 @@
     }
     const entries = await readEmbeddedZipEntries(
       extraction.embeddedMapArchive,
-      new Set(["game.map", "ttypes.ttp", "level.json"])
+      new Set(["game.map", "ttypes.ttp", "level.json", ".lev"])
     );
     const terrain = parseEmbeddedMapTerrain(entries);
     if (terrain) {
@@ -1628,7 +1634,7 @@
     }
     const entries = await readEmbeddedZipEntries(
       new Uint8Array(buffer),
-      new Set(["game.map", "ttypes.ttp", "level.json"])
+      new Set(["game.map", "ttypes.ttp", "level.json", ".lev"])
     );
     const terrain = parseEmbeddedMapTerrain(entries);
     if (!terrain) {

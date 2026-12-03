@@ -88,8 +88,10 @@ test('the verified archive contains terrain the production parser accepts', asyn
   assert.equal(context.replayMapArchiveDescriptor({match: {map: 'Ng-TooBad', mapHash: '0'.repeat(64)}}), null);
   const archive = fs.readFileSync(path.join(__dirname, '..', descriptor.path));
   assert.equal(crypto.createHash('sha256').update(archive).digest('hex'), descriptor.sha256);
-  const entries = await terrainContext.readEmbeddedZipEntries(new Uint8Array(archive), new Set(['game.map', 'ttypes.ttp']));
+  const entries = await terrainContext.readEmbeddedZipEntries(new Uint8Array(archive), new Set(['game.map', 'ttypes.ttp', 'level.json', '.lev']));
+  assert.match(new TextDecoder().decode(entries.get('.lev')), /dataset MULTI_CAM_1/);
   const terrain = terrainContext.parseEmbeddedMapTerrain(entries);
+  assert.equal(terrain.tileset, 'arizona');
   assert.equal(terrain.width * terrain.height, 32400);
   assert.ok(terrain.maximumHeight > terrain.minimumHeight);
   const row=94*80;
@@ -97,4 +99,11 @@ test('the verified archive contains terrain the production parser accepts', asyn
   assert(newMap.heights[row+25]>200,'v158 closes the left bypass with a ridge');
   assert(newMap.heights[row+55]>200,'v158 closes the right bypass with a ridge');
   assert(oldMap.heights[row+25]<50,'Historical replay retains the former wide entrance');
+
+  entries.set('.lev', Buffer.from('level Manila_mf-T1\r\ndataset MULTI_CAM_2\r\n'));
+  assert.equal(terrainContext.parseEmbeddedMapTerrain(entries).tileset, 'urban');
+  entries.set('.lev', Buffer.from('level Map-T3\ndataset MULTI_T3_C3\n'));
+  assert.equal(terrainContext.parseEmbeddedMapTerrain(entries).tileset, 'rockies');
+  entries.set('level.json', Buffer.from('{"tileset":"arizona"}'));
+  assert.equal(terrainContext.parseEmbeddedMapTerrain(entries).tileset, 'arizona');
 });

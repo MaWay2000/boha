@@ -10,7 +10,7 @@ let selected = new URLSearchParams(window.location.search).get('ruleset') || 'al
 let selectedBuild = new URLSearchParams(window.location.search).get('build') || '';
 let selectedPlayer = new URLSearchParams(window.location.search).get('player');
 const PAGE_SIZE = 100;
-const MATCH_PAGE_STEP = 50;
+const PAGE_STEP = 50;
 let playerLimit = PAGE_SIZE;
 let matchLimit = PAGE_SIZE;
 let fitMatches = true;
@@ -317,7 +317,7 @@ function render() {
     $('wavePlayers').append(row);
     if (expanded) $('wavePlayers').append(identityDetails(player));
   });
-  $('wavePlayersMore').hidden = players.length <= playerLimit;
+  updateMoreButton('wavePlayersMore', players.length - playerLimit, 'players');
 
   $('waveProfile').hidden = !profile;
   $('waveProfileMetrics').replaceChildren();
@@ -417,19 +417,19 @@ function render() {
   });
   totalMatches = games.length;
   visibleMatches = Math.min(totalMatches, matchLimit);
-  updateMatchMoreButton();
+  updateMoreButton('waveMore', totalMatches - visibleMatches, 'games');
   $('waveUpdated').textContent = updatedLabel(data.generatedAt);
   $('waveUpdated').title = new Date(data.generatedAt).toLocaleString();
   scheduleMatchFit();
 }
 
-function updateMatchMoreButton() {
-  const count = Math.min(MATCH_PAGE_STEP, totalMatches - visibleMatches);
-  const button = $('waveMore');
+function updateMoreButton(id, remaining, noun) {
+  const count = Math.min(PAGE_STEP, remaining);
+  const button = $(id);
   button.hidden = count <= 0;
   if (count > 0) {
     button.textContent = `Show ${count} more`;
-    button.setAttribute('aria-label', `Show ${count} more games`);
+    button.setAttribute('aria-label', `Show ${count} more ${noun}`);
   }
 }
 
@@ -453,7 +453,7 @@ function scheduleMatchFit() {
       rows.slice(visibleMatches).forEach(row => { row.hidden = true; });
       if (visibleMatches < totalMatches) wrap.style.minHeight = `${Math.ceil(height)}px`;
     }
-    updateMatchMoreButton();
+    updateMoreButton('waveMore', totalMatches - visibleMatches, 'games');
   });
 }
 
@@ -569,12 +569,12 @@ $('wavePlayerSearch').addEventListener('input', () => {
   render();
 });
 $('wavePlayersMore').addEventListener('click', () => {
-  playerLimit += PAGE_SIZE;
+  playerLimit += PAGE_STEP;
   if (fitMatches && !selectedPlayer) matchLimit = playerLimit;
   render();
 });
 $('waveMore').addEventListener('click', () => {
-  matchLimit = Math.min(visibleMatches + MATCH_PAGE_STEP, totalMatches);
+  matchLimit = Math.min(visibleMatches + PAGE_STEP, totalMatches);
   fitMatches = false;
   render();
 });

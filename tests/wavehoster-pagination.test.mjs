@@ -6,7 +6,7 @@ import * as dataFunctions from '../stats/wavehoster-data.mjs';
 import {refreshWaveHoster} from '../stats/wavehoster-loader.mjs';
 
 // Exercise the actual page module and event handlers with deterministic row geometry.
-async function page(width = 1400, search = '', feedFactory = null) {
+async function page(width = 1400, search = '', feedFactory = null, playerCount = 150) {
   const frames = [];
   const elements = new Map();
   const listeners = new Map();
@@ -48,8 +48,8 @@ async function page(width = 1400, search = '', feedFactory = null) {
   const html = readFileSync(new URL('../wavehoster.html', import.meta.url), 'utf8');
   for (const [, id] of html.matchAll(/id="([^"]+)"/g)) elements.set(id, new Element(id));
   const policy = JSON.parse(readFileSync(new URL('../stats/arc-beta.json', import.meta.url)));
-  const players = Array.from({length: 150}, (_, i) => ({id: `p${i}`, name: `Player ${i}`,
-    identityVerified: true, games: 1, wins: 1, losses: 0, draws: 0, bestScore: 150 - i, kills: 1}));
+  const players = Array.from({length: playerCount}, (_, i) => ({id: `p${i}`, name: `Player ${i}`,
+    identityVerified: true, games: 1, wins: 1, losses: 0, draws: 0, bestScore: playerCount - i, kills: 1}));
   const snapshot = {format: 1, source: 'WaveHoster', ranking: 'wins-then-best-score', generatedAt: '2026-11-17T00:00:00Z', groups: [{id: 'recorded-group',
     version: policy.gameVersion, mods: [policy.modHash], players},
     {id: 'older-release', version: '4.6.3', mods: ['old-mod-hash'], players}], games: Array.from({length: 260}, (_, i) => ({
@@ -210,12 +210,13 @@ test(`${legacy} links open one combined Wave-Defense entry, including both curre
 }
 
 test('100 players and fitted whole game rows have independent, gap-free Show more controls', async () => {
-  const ui = await page();
+  const ui = await page(1400, '', null, 175);
   assert.equal(ui.get('waveError').textContent, '');
   assert.equal(ui.get('wavePlayers').children.length, 100);
   assert.equal(ui.games().length, 66);
   assert.equal(ui.get('waveMatchesWrap').style.minHeight, '4042px');
   assert.equal(ui.get('wavePlayersMore').hidden, false);
+  assert.equal(ui.get('wavePlayersMore').textContent, 'Show 50 more');
   assert.equal(ui.get('waveMore').hidden, false);
   assert.equal(ui.get('waveMore').textContent, 'Show 50 more');
   const nextDate = ui.get('waveMatches').children[66].children[0].textContent;
@@ -226,6 +227,9 @@ test('100 players and fitted whole game rows have independent, gap-free Show mor
   assert.equal(ui.get('wavePlayers').children.length, 100);
   ui.get('wavePlayersMore').fire('click'); ui.flush();
   assert.equal(ui.get('wavePlayers').children.length, 150);
+  assert.equal(ui.get('wavePlayersMore').textContent, 'Show 25 more');
+  ui.get('wavePlayersMore').fire('click'); ui.flush();
+  assert.equal(ui.get('wavePlayers').children.length, 175);
   assert.equal(ui.get('wavePlayersMore').hidden, true);
   assert.equal(ui.games().length, 116);
   for (const shown of [166, 216]) {
@@ -238,7 +242,7 @@ test('100 players and fitted whole game rows have independent, gap-free Show mor
   assert.equal(ui.get('waveMore').hidden, true);
   await ui.refresh();
   assert.equal(ui.games().length, 260);
-  assert.equal(ui.get('wavePlayers').children.length, 150);
+  assert.equal(ui.get('wavePlayers').children.length, 175);
 });
 
 test('expanding players extends automatic game fitting and preserves a full boundary row', async () => {

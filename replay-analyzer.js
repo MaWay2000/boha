@@ -567,7 +567,7 @@
     if (includeBattlefield) url.searchParams.set("battlefield", "1");
     const response = await fetch(url, { signal: AbortSignal.timeout(18000) });
     if (!response.ok) return null;
-    const { replaySha256, researchActivity, powerTrades, engineAnalysis } = await response.json();
+    const { replaySha256, researchActivity, powerTrades, engineAnalysis, winnerUnknown } = await response.json();
     if (replaySha256 !== match.replay_sha256) return null;
     const tacticalReplay = engineAnalysis?.extended?.tacticalReplay;
     if (includeBattlefield && tacticalReplay?.exactObjectPositions === true) {
@@ -578,6 +578,7 @@
     const validSlot = player => Number.isSafeInteger(player?.position) && player.position >= 0;
     const power = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
     return {
+      winnerUnknown: winnerUnknown === true,
       researchActivity: Array.isArray(researchActivity) ? researchActivity.filter(player => validSlot(player)
         && Number.isFinite(player.percent) && player.percent >= 0 && player.percent <= 100) : [],
       powerTrades: Array.isArray(powerTrades) ? powerTrades.filter(validSlot).map(player => ({
@@ -739,7 +740,7 @@
         ? `${matchDate.replace(" ", "T")}${/Z$|[+-]\d{2}:\d{2}$/.test(matchDate) ? "" : "Z"}`
         : null,
       partialStats: true,
-      winnerUnknown: match.winner_unknown === true,
+      winnerUnknown: match.winner_unknown === true || matchMetrics?.winnerUnknown === true,
       usesPublicBattlefield: hasPublicArcBattlefield || Boolean(matchMetrics?.engineAnalysis),
       publicBattlefieldMatchId: hasPublicArcBattlefield ? null : match.id,
       engineAnalysis,

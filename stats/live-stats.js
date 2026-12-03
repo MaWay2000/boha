@@ -117,6 +117,7 @@ const sortHeaderElements = [...document.querySelectorAll("[data-sort-table][data
 
 let selectedLeaderboard = "Global";
 let leaderboardData = null;
+let playerLeaderboardRanks = null;
 let mainLiveAvailable = true;
 let arcLiveAvailable = true;
 let arcRecentRecord = null;
@@ -349,6 +350,7 @@ async function ensureLeaderboardData(force = false) {
   if (personalRatings?.requiresPerformance()) await publishedLoader.loadPerformance(payload);
   if (!result.changed && leaderboardData === payload) return false;
   leaderboardData = payload;
+  playerLeaderboardRanks = null;
   bannedAccountIds = new Set(Object.values(payload.leaderboards).flatMap((board) => board.players || [])
     .filter(isBannedAccount)
     .map((player) => String(player.id)));
@@ -2413,17 +2415,35 @@ function getPlayerLeaderboardRanks(account) {
     return [];
   }
 
-  const accountKey = getAccountExpandKey(account);
-  const leaderboards = runtime.leaderboards?.length
-    ? runtime.leaderboards
-    : Object.keys(leaderboardData.leaderboards);
+  return getLeaderboardRankIndex().get(getAccountExpandKey(account)) || [];
+}
 
-  return leaderboards.flatMap((leaderboard) => {
-    const { accounts } = getRatingBoard(leaderboard);
-    const rankedAccounts = filterRankedAccounts(sortAccounts(accounts.values()));
-    const rankIndex = rankedAccounts.findIndex((candidate) => getAccountExpandKey(candidate) === accountKey);
-    return rankIndex >= 0 ? [{ leaderboard, rank: rankIndex + 1 }] : [];
-  });
+function getLeaderboardRankIndex() {
+  if (!playerLeaderboardRanks) {
+    playerLeaderboardRanks = new Map();
+    for (const leaderboard of runtime.leaderboards) {
+      const { accounts } = getRatingBoard(leaderboard);
+      const rankedAccounts = filterRankedAccounts(sortAccounts(accounts.values()));
+      rankedAccounts.forEach((account, index) => {
+        const key = getAccountExpandKey(account);
+        if (!playerLeaderboardRanks.has(key)) playerLeaderboardRanks.set(key, []);
+        const ranks = playerLeaderboardRanks.get(key);
+        if (ranks.at(-1)?.leaderboard !== leaderboard) ranks.push({ leaderboard, rank: index + 1 });
+      });
+    }
+  }
+  return playerLeaderboardRanks;
+}
+
+function renderRankMedal(leaderboard, rank, showLeaderboard = false) {
+  const medal = [null, "gold", "silver", "bronze"][rank];
+  if (!medal) return "";
+  const label = escapeHtml(`${leaderboard} · #${rank} · ${medal} medal`);
+  const image = `<img class="stats-rank-medal" src="assets/medals/${medal}.svg" width="16" height="20"
+    alt="${label}" title="${label}">`;
+  return showLeaderboard
+    ? `<span class="stats-rank-medal-chip" title="${label}">${image}<span aria-hidden="true">${escapeHtml(leaderboard)}</span></span>`
+    : image;
 }
 
 function renderPlayerRankMenu(account, currentRank) {
@@ -2436,7 +2456,7 @@ function renderPlayerRankMenu(account, currentRank) {
           data-player-rank-leaderboard="${escapeHtml(leaderboard)}"
         >
           <span>${escapeHtml(leaderboard)}</span>
-          <strong>#${rank}</strong>
+          <strong>${renderRankMedal(leaderboard, rank)} #${rank}</strong>
         </button>
       `).join("")
     : '<span class="stats-player-rank-empty">No ranked filters</span>';
@@ -2452,7 +2472,7 @@ function renderPlayerRankMenu(account, currentRank) {
           aria-label="View ${escapeHtml(account.name || "player")} ranks across filters"
         >
           <span class="stats-detail-label stats-player-profile-rank-label">Rank</span>
-          <strong>#${currentRank || "--"}</strong>
+          <strong>${renderRankMedal(selectedLeaderboard, currentRank)} #${currentRank || "--"}</strong>
           <span class="stats-player-rank-chevron" aria-hidden="true"></span>
         </button>
         <span class="stats-player-rank-popup" role="menu" hidden>${options}</span>
@@ -3308,6 +3328,9 @@ function renderRanks(accountList) {
         : "";
       const hasDetails = Boolean(publicKeys.length || accountNames.length > 1);
       const expandKey = getAccountExpandKey(account);
+      const medals = getPlayerLeaderboardRanks(account)
+        .map(({ leaderboard, rank }) => renderRankMedal(leaderboard, rank, true))
+        .join("");
       const isExpanded = expandedAccounts.has(expandKey);
       const expandLabel = isExpanded
         ? "Close player profile"
@@ -3399,6 +3422,7 @@ function renderRanks(accountList) {
           <td class="stats-rank">${rankLabel}</td>
           <td class="stats-player-name">
             ${playerDetails}
+            ${medals ? `<div class="stats-player-rank-medals">${medals}</div>` : ""}
           </td>
           <td class="stats-elo">
             <span class="stats-elo-value">${eloLabel}</span>
@@ -3907,12 +3931,21 @@ function renderButtons() {
 
   buttonsElement.innerHTML = "";
   const orderedLeaderboards = getOrderedLeaderboards();
+  const profileRanks = activeExpandedAccountKey && leaderboardData
+    ? getLeaderboardRankIndex().get(activeExpandedAccountKey) || []
+    : [];
+  const rankByLeaderboard = new Map(profileRanks.map(({ leaderboard, rank }) => [leaderboard, rank]));
   orderedLeaderboards.forEach((leaderboard) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "stats-filter-button";
     button.dataset.leaderboard = leaderboard;
-    button.textContent = leaderboard;
+    const medal = renderRankMedal(leaderboard, rankByLeaderboard.get(leaderboard));
+    if (medal) {
+      button.innerHTML = `<span class="stats-games-filter-medal">${escapeHtml(leaderboard)} ${medal}</span>`;
+    } else {
+      button.textContent = leaderboard;
+    }
     button.addEventListener("click", () => {
       if (selectedLeaderboard !== leaderboard) {
         visiblePlayerCount = INITIAL_PLAYER_LIMIT;
@@ -4149,7 +4182,10 @@ async function init() {
   if (ratingsHost) {
     let storage;
     try { storage = window.localStorage; } catch {}
-    personalRatings = mountPersonalRatings(ratingsHost, render, storage, async settings => {
+    personalRatings = mountPersonalRatings(ratingsHost, () => {
+      playerLeaderboardRanks = null;
+      render();
+    }, storage, async settings => {
       if (settings?.algorithm !== 'maway-beta3') return;
       let data;
       do { data = leaderboardData; await publishedLoader.loadPerformance(data); } while (data !== leaderboardData);

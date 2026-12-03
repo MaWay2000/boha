@@ -1496,6 +1496,50 @@ main {
 .stats-player-rank-option strong {
   color: var(--text);
   font-family: "Oxanium", sans-serif;
+  white-space: nowrap;
+}
+
+.stats-rank-medal {
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex: none;
+}
+
+.stats-player-rank-medals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  margin-top: 4px;
+}
+
+.stats-rank-medal-chip,
+.stats-games-filter-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-rank-medal-chip {
+  max-width: 100%;
+  padding: 1px 5px 1px 3px;
+  border: 1px solid rgba(109, 232, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(109, 232, 255, 0.06);
+  color: #b6d2e4;
+  font: 500 0.68rem/1.2 "Space Grotesk", sans-serif;
+  text-align: left;
+}
+
+.stats-rank-medal-chip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stats-games-filter-medal {
+  justify-content: center;
 }
 
 .stats-player-rank-option:hover,

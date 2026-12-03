@@ -17,6 +17,7 @@ const INITIAL_MATCH_LIMIT = 30;
 const KNOWN_BOT_NAMES = new Set(["wave", "generic", "da_bot", "scavengers"]);
 const MATCH_LIMIT_STEP = 30;
 const PLAYER_GAME_LIMIT = 20;
+const PLAYER_GAME_STEP = 50;
 const AUTO_REFRESH_MS = 30_000;
 const STALE_MIRROR_MS = 20 * 60_000;
 const PLAYER_ACTIVITY_WINDOW_MS = 30 * 24 * 60 * 60_000;
@@ -157,7 +158,7 @@ let lastStatsUpdateAt = 0;
 let expandedAccounts = new Set();
 let activeExpandedAccountKey = null;
 let activeExpandedPlayerGameKey = null;
-let showingAllPlayerGames = false;
+let visiblePlayerGameCount = PLAYER_GAME_LIMIT;
 let rankSortState = cloneSortState(SORT_DEFAULTS.ranks);
 let playerGamesSortState = cloneSortState(SORT_DEFAULTS["player-games"]);
 let matchesSortState = cloneSortState(SORT_DEFAULTS.matches);
@@ -625,7 +626,13 @@ function applyStateFromUrl() {
     || url.searchParams.get("player")
     || null;
   activeExpandedPlayerGameKey = url.searchParams.get("game") || null;
-  showingAllPlayerGames = url.searchParams.get("playerGames") === "all";
+  const playerGamesParam = url.searchParams.get("playerGames");
+  const playerGamesCount = playerGamesParam === "all"
+    ? PLAYER_GAME_LIMIT + PLAYER_GAME_STEP
+    : Number(playerGamesParam);
+  visiblePlayerGameCount = Number.isSafeInteger(playerGamesCount)
+    ? Math.max(PLAYER_GAME_LIMIT, playerGamesCount)
+    : PLAYER_GAME_LIMIT;
   rankSortState = parseSortState(url.searchParams.get("ranksSort"), "ranks");
   playerGamesSortState = parseSortState(url.searchParams.get("playerGamesSort"), "player-games");
   matchesSortState = parseSortState(url.searchParams.get("matchesSort"), "matches");
@@ -730,8 +737,8 @@ function buildStateParams() {
     params.set("game", activeExpandedPlayerGameKey);
   }
 
-  if (playerGamesElement && showingAllPlayerGames) {
-    params.set("playerGames", "all");
+  if (playerGamesElement && visiblePlayerGameCount > PLAYER_GAME_LIMIT) {
+    params.set("playerGames", String(visiblePlayerGameCount));
   }
 
   if (ranksElement && !isDefaultSortState("ranks", rankSortState)) {
@@ -758,7 +765,7 @@ function syncStateToUrl() {
 }
 
 function resetPlayerGamesView() {
-  showingAllPlayerGames = false;
+  visiblePlayerGameCount = PLAYER_GAME_LIMIT;
   activeExpandedPlayerGameKey = null;
 }
 
@@ -2579,9 +2586,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
   renderPlayerProfile(activeAccount);
 
   const sortedGames = [...activeAccount.games].sort((left, right) => comparePlayerGames(left, right, activeAccount));
-  let latestGames = showingAllPlayerGames
-    ? sortedGames
-    : sortedGames.slice(0, PLAYER_GAME_LIMIT);
+  let latestGames = sortedGames.slice(0, visiblePlayerGameCount);
 
   if (activeExpandedPlayerGameKey) {
     const expandedGame = sortedGames.find((game) => getPlayerGameKey(game) === activeExpandedPlayerGameKey);
@@ -2589,7 +2594,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
       latestGames = [
         expandedGame,
         ...latestGames.filter((game) => getPlayerGameKey(game) !== activeExpandedPlayerGameKey)
-      ].slice(0, showingAllPlayerGames ? sortedGames.length : PLAYER_GAME_LIMIT);
+      ].slice(0, visiblePlayerGameCount);
     }
   }
 
@@ -2608,7 +2613,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
     ${renderPlayerRankMenu(activeAccount, playerRank)}
   `;
   bindPlayerRankMenu();
-  playerGamesMetaElement.textContent = showingAllPlayerGames
+  playerGamesMetaElement.textContent = latestGames.length === sortedGames.length
     ? `All ${latestGames.length} matches in the ${selectedLeaderboard} slice.`
     : `Latest ${latestGames.length} matches in the ${selectedLeaderboard} slice.`;
   renderPlayerGameActions(sortedGames.length);
@@ -2776,7 +2781,7 @@ function bindPlayerGameJumpLinks(scope, accounts) {
 
       activeExpandedAccountKey = jumpAccount;
       expandedAccounts = new Set([jumpAccount]);
-      showingAllPlayerGames = false;
+      visiblePlayerGameCount = PLAYER_GAME_LIMIT;
       activeExpandedPlayerGameKey = jumpGame || null;
       render();
     });
@@ -2793,47 +2798,26 @@ function renderPlayerGameActions(totalGames) {
     return;
   }
 
-  const shownCount = showingAllPlayerGames
-    ? totalGames
-    : Math.min(PLAYER_GAME_LIMIT, totalGames);
-
-  if (totalGames <= PLAYER_GAME_LIMIT) {
-    playerGamesActionsElement.innerHTML = `
-      <span class="stats-panel-note">Showing all ${totalGames} player games.</span>
-    `;
-    return;
-  }
-
-  if (showingAllPlayerGames) {
-    playerGamesActionsElement.innerHTML = `
-      <span class="stats-panel-note">Showing all ${totalGames} player games.</span>
-      <button class="stats-load-more" id="statsPlayerGamesShowLess" type="button">Show less</button>
-    `;
-
-    const showLessButton = playerGamesActionsElement.querySelector("#statsPlayerGamesShowLess");
-    if (!showLessButton) {
-      return;
-    }
-
-    showLessButton.addEventListener("click", () => {
-      showingAllPlayerGames = false;
-      render();
-    });
-    return;
-  }
+  const shownCount = Math.min(visiblePlayerGameCount, totalGames);
+  const nextCount = Math.min(PLAYER_GAME_STEP, totalGames - shownCount);
+  const note = nextCount
+    ? `Showing latest ${shownCount} of ${totalGames} player games.`
+    : `Showing all ${totalGames} player games.`;
 
   playerGamesActionsElement.innerHTML = `
-    <span class="stats-panel-note">Showing latest ${shownCount} of ${totalGames} player games.</span>
-    <button class="stats-load-more" id="statsPlayerGamesShowAll" type="button">Show all (${totalGames})</button>
+    <span class="stats-panel-note">${note}</span>
+    <div class="stats-player-game-buttons">
+      ${shownCount > PLAYER_GAME_LIMIT ? '<button class="stats-load-more" id="statsPlayerGamesShowLess" type="button">Show less</button>' : ""}
+      ${nextCount ? `<button class="stats-load-more" id="statsPlayerGamesShowMore" type="button">Show ${nextCount} more</button>` : ""}
+    </div>
   `;
 
-  const showAllButton = playerGamesActionsElement.querySelector("#statsPlayerGamesShowAll");
-  if (!showAllButton) {
-    return;
-  }
-
-  showAllButton.addEventListener("click", () => {
-    showingAllPlayerGames = true;
+  playerGamesActionsElement.querySelector("#statsPlayerGamesShowMore")?.addEventListener("click", () => {
+    visiblePlayerGameCount = shownCount + nextCount;
+    render();
+  });
+  playerGamesActionsElement.querySelector("#statsPlayerGamesShowLess")?.addEventListener("click", () => {
+    visiblePlayerGameCount = PLAYER_GAME_LIMIT;
     render();
   });
 }

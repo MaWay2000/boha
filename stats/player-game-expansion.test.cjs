@@ -64,7 +64,7 @@ function fixture() {
     getAccountExpandKey: account => account.key,
     filterVisibleAccounts: accounts => accounts,
     playerSearchElement: { value: '' }, playerSearchClearElement: { hidden: true },
-    playerSearchQuery: '', visiblePlayerCount: 1, showingAllPlayerGames: true,
+    playerSearchQuery: '', visiblePlayerCount: 1, visiblePlayerGameCount: 70, PLAYER_GAME_LIMIT: 20,
     activeExpandedAccountKey: 'original', expandedAccounts: new Set(['original'])
   });
   vm.runInContext(helpers, context);
@@ -138,8 +138,42 @@ test('newly inserted player tiles still navigate to the selected player and matc
   assert.equal(f.context.activeExpandedPlayerGameKey, 'two');
   assert.equal(f.context.playerSearchElement.value, 'Other player');
   assert.equal(f.context.visiblePlayerCount, 2);
-  assert.equal(f.context.showingAllPlayerGames, false);
+  assert.equal(f.context.visiblePlayerGameCount, 20);
   assert.equal(f.fullRenders, 1, 'changing players should still render the new profile');
+});
+
+test('player game history grows by 50 and reports the size of the final batch', () => {
+  const actions = {
+    innerHTML: '',
+    querySelector(selector) {
+      if (!this.innerHTML.includes(`id="${selector.slice(1)}"`)) return null;
+      return {addEventListener: (type, callback) => handlers.set(selector, callback)};
+    },
+  };
+  const handlers = new Map();
+  const context = vm.createContext({
+    playerGamesActionsElement: actions, visiblePlayerGameCount: 20,
+    PLAYER_GAME_LIMIT: 20, PLAYER_GAME_STEP: 50,
+    render() {
+      handlers.clear();
+      context.renderPlayerGameActions(123);
+    },
+  });
+  const start = source.indexOf('function renderPlayerGameActions(');
+  vm.runInContext(source.slice(start, source.indexOf('function getPlayerTooltipStats(', start)), context);
+  const showMore = '#statsPlayerGamesShowMore';
+  context.render();
+  assert.match(actions.innerHTML, /latest 20 of 123/);
+  assert.match(actions.innerHTML, /Show 50 more/);
+  handlers.get(showMore)();
+  assert.match(actions.innerHTML, /latest 70 of 123/);
+  handlers.get(showMore)();
+  assert.match(actions.innerHTML, /Show 3 more/);
+  handlers.get(showMore)();
+  assert.match(actions.innerHTML, /Showing all 123/);
+  assert.equal(handlers.has(showMore), false);
+  handlers.get('#statsPlayerGamesShowLess')();
+  assert.match(actions.innerHTML, /latest 20 of 123/);
 });
 
 test('row-click handler uses incremental expansion and leaves links alone', () => {

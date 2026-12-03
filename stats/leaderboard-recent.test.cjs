@@ -24,7 +24,7 @@ test('right panel switches between recent matches, a profile and selected-player
     getAccountExpandKey: account => account.id, escapeHtml: value => String(value),
     resetPlayerGamesView() {}, renderPlayerProfile(account) { context.profile = account; },
     renderPlayerRankMenu: () => '', bindPlayerRankMenu() {}, filterVisibleAccounts: accounts => accounts,
-    showingAllPlayerGames: false, PLAYER_GAME_LIMIT: 10, activeExpandedPlayerGameKey: null,
+    visiblePlayerGameCount: 20, activeExpandedPlayerGameKey: null,
     getPlayerGameKey: game => game.id,
     renderPlayerGameActions() {},
     comparePlayerGames: (left, right) => right.endDate - left.endDate,

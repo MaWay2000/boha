@@ -739,6 +739,7 @@
         ? `${matchDate.replace(" ", "T")}${/Z$|[+-]\d{2}:\d{2}$/.test(matchDate) ? "" : "Z"}`
         : null,
       partialStats: true,
+      winnerUnknown: match.winner_unknown === true,
       usesPublicBattlefield: hasPublicArcBattlefield || Boolean(matchMetrics?.engineAnalysis),
       publicBattlefieldMatchId: hasPublicArcBattlefield ? null : match.id,
       engineAnalysis,
@@ -867,7 +868,8 @@
     const times = sampled.map(player => player.summary.sampledAtMilliseconds);
     const first = Math.min(...times), last = Math.max(...times);
     const recordedAt = first === last ? formatDuration(last) : `${formatDuration(first)}–${formatDuration(last)}`;
-    return `Statistics use the last recorded snapshots at ${recordedAt}, which may precede the replay end. Win/loss remains unknown unless a final result was verified.`;
+    const outcomeNote = extraction.publishedStats?.winnerUnknown ? "" : " Win/loss remains unknown unless a final result was verified.";
+    return `Statistics use the last recorded snapshots at ${recordedAt}, which may precede the replay end.${outcomeNote}`;
   }
 
   function attachPublishedPlayerStats(extraction, publishedResult) {
@@ -936,6 +938,7 @@
           replayUrl: publishedResult.replayUrl,
           endDate: publishedResult.endDate,
           partialStats: Boolean(publishedResult.partialStats),
+          winnerUnknown: publishedResult.winnerUnknown === true,
           playersMatched
         }
       : null;
@@ -3011,6 +3014,7 @@
     const grid = document.createElement("div");
     grid.className = "replay-match-summary-grid";
     const items = [
+      ...(extraction.publishedStats?.winnerUnknown ? [["Winner", "Unknown"]] : []),
       ["MVP", mvp ? `${mvp.player.name} · ${mvp.value.toLocaleString()}` : "--"],
       ["Most kills", mostKills ? `${mostKills.player.name} · ${mostKills.value.toLocaleString()}` : "--"],
       ["Best KD", bestKd ? `${bestKd.player.name} · ${bestKd.value === Number.MAX_SAFE_INTEGER ? "∞" : bestKd.value.toFixed(2)}` : "--"],

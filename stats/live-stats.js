@@ -3308,6 +3308,10 @@ function renderRanks(accountList) {
           ? "is-negative"
           : "is-neutral";
       const formLabel = `${eloChangeLabel} ELO over the latest ${recentGameCount} matches · Current win streak ${winStreak}`;
+      const formStats = [
+        [`ELO change (last ${recentGameCount} matches)`, eloChangeLabel],
+        ["Current win streak", String(winStreak)],
+      ];
       const publicKeys = [...account.publicKeys].sort();
       const accountNames = getSortedAccountNames(account);
       const keyCountLabel = `${publicKeys.length} key(s) tracked`;
@@ -3411,7 +3415,7 @@ function renderRanks(accountList) {
           </td>
           <td class="stats-elo">
             <span class="stats-elo-value">${eloLabel}</span>
-            <span class="stats-form-indicators" aria-label="${escapeHtml(formLabel)}" title="${escapeHtml(formLabel)}">
+            <span class="stats-form-indicators" role="group" tabindex="0" aria-label="${escapeHtml(formLabel)}" data-player-stats="${escapeHtml(JSON.stringify(formStats))}">
               <span class="stats-form-change ${eloChangeClass}">${eloChangeLabel}</span>
               ${renderWinStreakMedals(winStreak)}
             </span>

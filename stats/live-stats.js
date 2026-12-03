@@ -2308,11 +2308,11 @@ function renderMatchMod(mods) {
 function renderCompactMatchCell(game) {
   return `<td class="stats-recent-match-meta">
     <div class="stats-recent-map-heading">${renderRecentMatchMap(game)}${renderMatchMod(game.mods)}</div>
+    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}</span>
     <span class="stats-recent-match-date">
       <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
       <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
     </span>
-    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}</span>
   </td>`;
 }
 

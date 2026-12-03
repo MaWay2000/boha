@@ -15,7 +15,7 @@ const INITIAL_PLAYER_LIMIT = 100;
 const PLAYER_LIMIT_STEP = 100;
 const INITIAL_MATCH_LIMIT = 30;
 const KNOWN_BOT_NAMES = new Set(["wave", "generic", "da_bot", "scavengers"]);
-const MATCH_LIMIT_STEP = 30;
+const MATCH_LIMIT_STEP = 50;
 const PLAYER_GAME_LIMIT = 20;
 const PLAYER_GAME_STEP = 50;
 const AUTO_REFRESH_MS = 30_000;
@@ -3765,9 +3765,10 @@ function renderMatchActions(totalMatches, shownMatches) {
     return;
   }
 
+  const nextCount = Math.min(MATCH_LIMIT_STEP, totalMatches - shownMatches);
   matchesActionsElement.innerHTML = `
     <span class="stats-panel-note">Showing ${shownMatches} of ${totalMatches} matches.</span>
-    ${shownMatches < totalMatches ? '<button class="stats-load-more" id="statsMatchesLoadMore" type="button">Load more</button>' : ""}
+    ${nextCount > 0 ? `<button class="stats-load-more" id="statsMatchesLoadMore" type="button">Show ${nextCount} more</button>` : ""}
   `;
 
   const loadMoreButton = matchesActionsElement.querySelector("#statsMatchesLoadMore");
@@ -3776,7 +3777,7 @@ function renderMatchActions(totalMatches, shownMatches) {
   }
 
   loadMoreButton.addEventListener("click", () => {
-    visibleMatchCount = shownMatches + MATCH_LIMIT_STEP;
+    visibleMatchCount = shownMatches + nextCount;
     render();
   });
 }

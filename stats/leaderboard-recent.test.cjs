@@ -86,7 +86,7 @@ function matchFixture(sidebar) {
     matchesRecentGameSearch: (game, query) => !query || game.mapName.includes(query),
     matchesAdvancedFilters: game => game.allowed,
     compareMatches: (a, b) => b.endDate - a.endDate, visibleMatchCount: 2,
-    INITIAL_MATCH_LIMIT: 30, MATCH_LIMIT_STEP: 30,
+    INITIAL_MATCH_LIMIT: 30, MATCH_LIMIT_STEP: 50,
     renderMapSummary() {}, renderMatchActions: (...values) => actions.push(values),
     getReplaySource: game => ({replayUrl: game.replayUrl, label: 'Replay source', pageUrl: 'https://source.test/'}),
     escapeHtml: value => String(value), formatMatchDate: value => String(value), formatMatchTime: () => 'time',
@@ -175,6 +175,31 @@ test('the separate Recent Matches page retains its search and advanced filters',
   assert.doesNotMatch(context.matchesElement.innerHTML, /blocked|other/);
   assert.match(context.matchesElement.innerHTML, /class="stats-duration"/);
   assert.equal((context.matchesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 6);
+});
+
+test('Recent Matches adds 50 to the number actually shown and labels the final batch', () => {
+  let click;
+  const actions = {
+    innerHTML: '',
+    querySelector() {
+      return this.innerHTML.includes('statsMatchesLoadMore')
+        ? {addEventListener: (_, listener) => { click = listener; }} : null;
+    },
+  };
+  const context = vm.createContext({matchesActionsElement: actions, visibleMatchCount: 30,
+    render: () => context.renderMatchActions(76, context.visibleMatchCount)});
+  const start = source.indexOf('function renderMatchActions(');
+  vm.runInContext(source.match(/const MATCH_LIMIT_STEP = \d+;/)[0] +
+    source.slice(start, source.indexOf('function render()', start)), context);
+  context.renderMatchActions(76, 19);
+  assert.match(actions.innerHTML, /Show 50 more/);
+  click();
+  assert.equal(context.visibleMatchCount, 69);
+  assert.match(actions.innerHTML, /Show 7 more/);
+  click();
+  assert.equal(context.visibleMatchCount, 76);
+  assert.match(actions.innerHTML, /Showing 76 of 76 matches/);
+  assert.doesNotMatch(actions.innerHTML, /statsMatchesLoadMore/);
 });
 
 test('recent matches show Mod with a readable tooltip and a link to the exact archive', () => {

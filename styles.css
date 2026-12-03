@@ -3699,6 +3699,33 @@ main {
   text-transform: uppercase;
 }
 
+.stats-match-mod-link {
+  position: relative;
+  margin: 3px 4px 3px 0;
+  color: var(--steel);
+  text-transform: none;
+  letter-spacing: normal;
+  text-decoration: none;
+}
+
+.stats-match-mod-link .stats-copy-hint {
+  left: 0;
+  width: max-content;
+  max-width: min(230px, 52vw);
+  white-space: normal;
+  line-height: 1.4;
+  visibility: hidden;
+  transform: translateY(4px);
+}
+
+.stats-match-mod-link .stats-copy-hint::before { left: 18px; }
+.stats-match-mod-link:hover .stats-copy-hint,
+.stats-match-mod-link:focus-visible .stats-copy-hint {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .stats-player-games-panel .stats-team-grid {
   gap: 6px;
 }

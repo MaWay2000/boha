@@ -5,6 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, 'live-stats.js'), 'utf8');
 
+function loadMatchModRenderer(context) {
+  context.URLSearchParams = URLSearchParams;
+  context.modCatalog = {'92e4e53bc6638a83c6d3c2791342230cc7993bc6d52f801e35bfab93bf3f00e6': {
+    name: '2x Module Cost Mod', summary: 'Raises module prices.'
+  }};
+  vm.runInContext(source.slice(source.indexOf('function renderMatchMod('), source.indexOf('function getMatchTeamPowerDifference(')), context);
+}
+
 test('right panel switches between recent matches, a profile and selected-player no-data state', () => {
   const heading = {textContent: ''};
   const context = vm.createContext({
@@ -31,6 +39,7 @@ test('right panel switches between recent matches, a profile and selected-player
   });
   const banStart = source.indexOf('function isBannedAccount(');
   vm.runInContext(source.slice(banStart, source.indexOf('function filterVisibleAccounts(', banStart)), context);
+  loadMatchModRenderer(context);
   vm.runInContext(source.slice(source.indexOf('function renderPlayerGames('), source.indexOf('function setPlayerGameRowExpanded(')), context);
   const player = {id: 'one', name: 'Player', mainPublicKey: 'player-key', games: []};
   context.renderPlayerGames([player]);
@@ -84,6 +93,7 @@ function matchFixture(sidebar) {
     renderRecentMatchMap: game => game.mapName, formatDuration: value => String(value), renderMatchup: () => 'players',
     getReplayAnalyzerUrl: url => 'analyzer?replay=' + url
   });
+  loadMatchModRenderer(context);
   vm.runInContext(source.slice(source.indexOf('function renderMatches('), source.indexOf('function getSuccessfulMapPlayers(')), context);
   return {context, actions};
 }
@@ -165,6 +175,21 @@ test('the separate Recent Matches page retains its search and advanced filters',
   assert.doesNotMatch(context.matchesElement.innerHTML, /blocked|other/);
   assert.match(context.matchesElement.innerHTML, /class="stats-duration"/);
   assert.equal((context.matchesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 6);
+});
+
+test('recent matches show Mod with a readable tooltip and a link to the exact archive', () => {
+  const {context} = matchFixture(true);
+  const hash = Object.keys(context.modCatalog)[0];
+  context.renderMatches([{mapName: 'Mero_OvalTrap', endDate: 3, mods: hash, duration: 1542000}]);
+  const html = context.matchesElement.innerHTML;
+  assert.match(html, new RegExp(`href="\\./\\?tab=mods&mod=${hash}" target="_top"`));
+  assert.match(html, />Mod<span[^>]*>2x Module Cost Mod · Raises module prices\./);
+  assert.doesNotMatch(html, new RegExp(`>${hash}<`));
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', `${hash}.json`), 'utf8'));
+  assert.equal(data.hash, hash);
+  assert.equal(data.stockVersion, '4.7.0');
+  assert.ok(data.changes.some(change => change.item === 'Factory Module'
+    && change.fields.some(([field, stock, mod]) => field === 'buildPower' && stock === 100 && mod === 200)));
 });
 
 test('only the standalone list includes Arc games; the main rankings sidebar stays within its category', () => {

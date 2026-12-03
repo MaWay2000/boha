@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare the exact mods recorded in BOHA replays with stock Warzone 2100 multiplayer.">
+  <title>Warzone 2100 Mods</title>
+  <link rel="icon" href="assets/warzone2100-gamehub-logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css?v=20261203-match-mods-1">
+  <link rel="stylesheet" href="mods/mods.css?v=20261203-match-mods-1">
+  <script src="embedded-page.js?v=20260720-1" defer></script>
+  <script type="module" src="mods/mods-page.mjs?v=20261203-match-mods-1"></script>
+</head>
+<body class="embedded-page">
+  <main class="page-shell mods-page">
+    <header class="mods-header">
+      <div>
+        <h1>Mods</h1>
+        <p>Compare a recorded mod with stock Warzone 2100 multiplayer.</p>
+      </div>
+      <a href="mod-viewer/">Compare local files</a>
+    </header>
+    <div class="mods-layout">
+      <aside class="mods-picker" aria-label="Mod archive selection">
+        <label for="mod-selection" id="mod-selection-label">Mod archive</label>
+        <select id="mod-selection"></select>
+        <p id="mod-selection-note" hidden>Archives are listed in the order recorded by the match.</p>
+        <a id="mod-catalog-link" href="./?tab=mods" target="_top" hidden>Browse all mods</a>
+      </aside>
+      <article class="mods-detail" aria-labelledby="mod-title">
+        <h2 id="mod-title">Mod details</h2>
+        <p id="mod-summary" role="status">Loading comparison…</p>
+        <div id="mod-comparison" hidden></div>
+        <details id="mod-identity" hidden>
+          <summary>Archive fingerprint</summary>
+          <code id="mod-fingerprint"></code>
+        </details>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

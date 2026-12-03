@@ -4,6 +4,7 @@ import {mountGameNicknames} from './player-nicknames.mjs';
 import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261113-low-fps-1";
 import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261113-lazy-performance-1";
 import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261120-stock-routing-1';
+import modCatalog from '../mods/catalog.mjs?v=20261203-match-mods-1';
 
 const publishedLoaderOptions = {baseUrl: new URL('./published/', import.meta.url)};
 if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname)) {
@@ -2280,6 +2281,21 @@ function renderRecentMatchMap(game) {
   return `<div class="stats-recent-map-line">${link}<span class="stats-mega-win-star" role="img" title="Mega win: the lower-powered team won." aria-label="Mega win">&#9733;</span></div>`;
 }
 
+function renderMatchMod(mods) {
+  const recorded = Array.isArray(mods) ? mods.join(", ") : String(mods || "").trim();
+  if (!recorded) return "";
+
+  const hashes = [...recorded.matchAll(/\b[a-f0-9]{64}\b/gi)].map(([hash]) => hash.toLowerCase());
+  const details = hashes.length === 1 ? modCatalog[hashes[0]] : null;
+  const hint = details ? `${details.name} · ${details.summary}`
+    : hashes.length > 1 ? `${hashes.length} recorded mod archives` : hashes.length ? "Recorded game mod" : recorded;
+  const params = new URLSearchParams({tab: "mods"});
+  if (hashes.length) params.set("mod", hashes.join(","));
+  else params.set("name", recorded);
+  return `<a class="stats-map-mod stats-match-mod-link" href="./?${escapeHtml(params.toString())}" target="_top"
+    aria-label="Mod details: ${escapeHtml(hint)}">Mod<span class="stats-copy-hint" aria-hidden="true">${escapeHtml(hint)}</span></a>`;
+}
+
 function getMatchTeamPowerDifference(game) {
   if (game.arcMatch) return null;
   const strengths = getMatchTeamStrengths(game)
@@ -2643,20 +2659,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
           <td>
             ${renderRecentMatchMap(game)}
             <span class="stats-recent-map-duration">${escapeHtml(formatDuration(game.duration))}</span>
-            ${game.mods
-              ? `
-                <button
-                  class="stats-map-mod stats-copy-chip"
-                  type="button"
-                  data-copy-value="${escapeHtml(game.mods)}"
-                  data-copy-default="Click to copy"
-                  aria-label="Copy mod data"
-                >
-                  mod
-                  <span class="stats-copy-hint" aria-hidden="true">Click to copy</span>
-                </button>
-              `
-              : ""}
+            ${renderMatchMod(game.mods)}
           </td>
           <td>
             <div class="stats-player-match-summary">
@@ -3618,7 +3621,7 @@ function renderMatches(gameList) {
           </td>
           <td>
             ${renderRecentMatchMap(game)}
-            ${game.mods ? `<span class="stats-note">${escapeHtml(game.mods)}</span>` : ""}
+            ${renderMatchMod(game.mods)}
             ${leaderboardRecentMatchesElement ? `<span class="stats-recent-map-duration">${escapeHtml(formatDuration(game.duration))}</span>` : ""}
           </td>
           <td class="stats-matchup">${renderMatchup(game, {

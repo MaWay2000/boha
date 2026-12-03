@@ -106,12 +106,14 @@
     const targetRect = target.getBoundingClientRect();
     const popupRect = fixedTooltipPopup.getBoundingClientRect();
     const viewportPadding = 8;
+    const { clientWidth, clientHeight } = document.documentElement;
     const centeredLeft = targetRect.left + (targetRect.width / 2) - (popupRect.width / 2);
-    const left = Math.max(viewportPadding, Math.min(centeredLeft, window.innerWidth - popupRect.width - viewportPadding));
-    const fitsAbove = targetRect.top >= popupRect.height + 14;
-    const top = fitsAbove
+    const left = Math.max(viewportPadding, Math.min(centeredLeft, clientWidth - popupRect.width - viewportPadding));
+    const fitsAbove = targetRect.top >= popupRect.height + 10 + viewportPadding;
+    const preferredTop = fitsAbove
       ? targetRect.top - popupRect.height - 10
       : targetRect.bottom + 10;
+    const top = Math.max(viewportPadding, Math.min(preferredTop, clientHeight - popupRect.height - viewportPadding));
     const arrowLeft = Math.max(9, Math.min(targetRect.left + (targetRect.width / 2) - left, popupRect.width - 9));
     fixedTooltipPopup.classList.toggle("is-below", !fitsAbove);
     fixedTooltipPopup.style.left = `${left}px`;
@@ -2460,10 +2462,11 @@
     list.className = "replay-player-awards";
     awards.forEach((award) => {
       const icon = document.createElement("span");
-      icon.className = "replay-player-award replay-tooltip";
+      icon.className = "replay-player-award";
       icon.textContent = award.icon;
-      icon.dataset.tooltip = `${award.label} — ${award.details}`;
-      icon.setAttribute("aria-label", icon.dataset.tooltip);
+      const description = `${award.label} — ${award.details}`;
+      setFixedTooltip(icon, description);
+      icon.setAttribute("aria-label", description);
       icon.tabIndex = 0;
       list.append(icon);
     });

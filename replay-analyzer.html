@@ -2600,11 +2600,6 @@
       transform: translateX(-50%);
     }
 
-    .replay-player-award.replay-tooltip::after {
-      max-width: none;
-      white-space: nowrap;
-    }
-
     .replay-tooltip:hover::before,
     .replay-tooltip:hover::after,
     .replay-tooltip:focus::before,
@@ -2617,6 +2612,7 @@
     .replay-fixed-tooltip-popup {
       position: fixed;
       z-index: 10020;
+      box-sizing: border-box;
       width: max-content;
       max-width: min(360px, calc(100vw - 24px));
       padding: 8px 11px;
@@ -2628,6 +2624,8 @@
       font: 600 0.78rem/1.35 "Space Grotesk", sans-serif;
       pointer-events: none;
       text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .replay-fixed-tooltip-popup::after {
@@ -3205,7 +3203,7 @@
 
   <script src="site-events.js?v=20261020-3"></script>
   <script src="stats/replay-telemetry.js?v=20261117-arc-events-1"></script>
-  <script src="replay-analyzer.js?v=20261204-battlefield-retries"></script>
+  <script src="replay-analyzer.js?v=20261204-award-tooltips-1"></script>
   <script src="embedded-page.js?v=20260720-1"></script>
 </body>
 </html>

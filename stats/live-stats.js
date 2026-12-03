@@ -2305,6 +2305,17 @@ function renderMatchMod(mods) {
     aria-label="Mod details: ${escapeHtml(hint)}">Mod<span class="stats-copy-hint" aria-hidden="true">${escapeHtml(hint)}</span></a>`;
 }
 
+function renderCompactMatchCell(game) {
+  return `<td class="stats-recent-match-meta">
+    <div class="stats-recent-map-heading">${renderRecentMatchMap(game)}${renderMatchMod(game.mods)}</div>
+    <span class="stats-recent-match-date">
+      <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
+      <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
+    </span>
+    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}</span>
+  </td>`;
+}
+
 function getMatchTeamPowerDifference(game) {
   if (game.arcMatch) return null;
   const strengths = getMatchTeamStrengths(game)
@@ -2575,7 +2586,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
     `;
     playerGamesElement.innerHTML = `
       <tr class="stats-empty-row">
-        <td colspan="5">No match data for this player in the ${escapeHtml(selectedLeaderboard)} leaderboard.</td>
+        <td colspan="4">No match data for this player in the ${escapeHtml(selectedLeaderboard)} leaderboard.</td>
       </tr>
     `;
     return;
@@ -2599,7 +2610,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
     renderPlayerProfile(null);
     playerGamesElement.innerHTML = `
       <tr class="stats-empty-row">
-        <td colspan="5">Use + on a player to show their latest games here.</td>
+        <td colspan="4">Use + on a player to show their latest games here.</td>
       </tr>
     `;
     return;
@@ -2643,7 +2654,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
   if (!latestGames.length) {
     playerGamesElement.innerHTML = `
       <tr class="stats-empty-row">
-        <td colspan="5">No recent games found for this player in the selected slice.</td>
+        <td colspan="4">No recent games found for this player in the selected slice.</td>
       </tr>
     `;
     return;
@@ -2670,7 +2681,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
       const detailRow = isExpanded
         ? `
           <tr class="stats-player-game-detail-row">
-            <td colspan="5">
+            <td colspan="4">
               ${renderPlayerGameDetails(game, activeAccount)}
             </td>
           </tr>
@@ -2679,15 +2690,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
 
       return `
         <tr class="stats-player-game-row${isExpanded ? " is-expanded" : ""}" data-player-game-key="${escapeHtml(gameKey)}">
-          <td class="stats-date">
-            <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
-            <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
-          </td>
-          <td>
-            ${renderRecentMatchMap(game)}
-            <span class="stats-recent-map-duration">${escapeHtml(formatDuration(game.duration))}</span>
-            ${renderMatchMod(game.mods)}
-          </td>
+          ${renderCompactMatchCell(game)}
           <td>
             <div class="stats-player-match-summary">
               <span class="stats-tag stats-player-game-result ${outcome.className}">${escapeHtml(outcome.label)}</span>
@@ -2765,7 +2768,7 @@ function togglePlayerGameDetails(row, game, activeAccount, accounts) {
   setPlayerGameRowExpanded(row, true);
   const detailRow = document.createElement("tr");
   detailRow.className = "stats-player-game-detail-row";
-  detailRow.innerHTML = `<td colspan="5">${renderPlayerGameDetails(game, activeAccount)}</td>`;
+  detailRow.innerHTML = `<td colspan="4">${renderPlayerGameDetails(game, activeAccount)}</td>`;
   row.after(detailRow);
   bindCopyButtons(detailRow);
   bindPlayerGameJumpLinks(detailRow, accounts);
@@ -3617,7 +3620,7 @@ function renderMatches(gameList) {
     renderMatchActions(0, 0);
     matchesElement.innerHTML = `
       <tr class="stats-empty-row">
-        <td colspan="${leaderboardRecentMatchesElement ? 4 : 6}">${searchQuery || activeFilterCount ? "No matches matched the current filters." : "No matches found for this slice."}</td>
+        <td colspan="${leaderboardRecentMatchesElement ? 3 : 6}">${searchQuery || activeFilterCount ? "No matches matched the current filters." : "No matches found for this slice."}</td>
       </tr>
     `;
     return;
@@ -3627,15 +3630,13 @@ function renderMatches(gameList) {
     const replaySource = getReplaySource(game);
     return `
         <tr>
-          <td class="stats-date">
-            <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
-            <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
-          </td>
-          <td>
-            ${renderRecentMatchMap(game)}
-            ${renderMatchMod(game.mods)}
-            ${leaderboardRecentMatchesElement ? `<span class="stats-recent-map-duration">${escapeHtml(formatDuration(game.duration))}</span>` : ""}
-          </td>
+          ${leaderboardRecentMatchesElement ? renderCompactMatchCell(game) : `
+            <td class="stats-date">
+              <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
+              <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
+            </td>
+            <td>${renderRecentMatchMap(game)}${renderMatchMod(game.mods)}</td>
+          `}
           <td class="stats-matchup">${renderMatchup(game, {
             variant: "inline-power",
             linkToLeaderboard: true,

@@ -663,9 +663,11 @@
 
     #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) .stats-table {
       width: 100%;
-      min-width: 600px;
+      min-width: 500px;
       table-layout: fixed;
     }
+
+    #leaderboards #statsPlayerRecentTable .stats-table { min-width: 520px; }
 
     #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) :is(th, td) {
       width: auto;
@@ -673,16 +675,45 @@
       max-width: none;
     }
 
-    #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) thead th:first-child { width: 124px; }
-    #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) thead th:nth-child(2) { width: 140px; }
-    #leaderboards #statsPlayerRecentTable thead th:nth-child(3) { width: 76px; }
+    #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) thead th:first-child { width: 148px; }
+    #leaderboards #statsPlayerRecentTable thead th:nth-child(2) { width: 76px; }
     #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) thead th:last-child { width: 110px; }
     #leaderboards #statsLeaderboardRecentMatches tbody tr + tr > td,
     #leaderboards #statsPlayerRecentTable tbody tr.stats-player-game-row:not(:first-child) > td {
       border-top: 2px solid #3b8193;
     }
 
-    #leaderboards :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) .stats-date-time { display: block; margin-left: 0; }
+    .stats-recent-map-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .stats-recent-map-heading > :is(.stats-recent-map-name, .stats-recent-map-line) {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stats-recent-map-heading > .stats-match-mod-link {
+      flex: none;
+      margin: 0;
+    }
+
+    .stats-recent-match-date {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.86em;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #leaderboards .stats-recent-match-date :is(.stats-date-day, .stats-date-time) {
+      display: block;
+      margin: 0;
+    }
+
     .stats-recent-leaderboard-cell {
       position: relative;
       display: flex;
@@ -719,11 +750,8 @@
     }
 
     :is(#statsLeaderboardRecentMatches, #statsPlayerRecentTable) .stats-recent-map-duration {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      margin-top: 6px;
+      display: block;
+      margin-top: 4px;
       color: var(--steel);
       font-variant-numeric: tabular-nums;
     }
@@ -956,8 +984,7 @@
               <table class="stats-table">
                 <thead>
                   <tr>
-                    <th data-sort-table="player-games" data-sort-key="date" aria-sort="descending"><button class="stats-sort-button" type="button">Date</button></th>
-                    <th>Map</th>
+                    <th scope="col" data-sort-table="player-games" data-sort-key="date" aria-sort="descending"><button class="stats-sort-button" type="button" aria-label="Match, sort by date">Match</button></th>
                     <th>Result</th>
                     <th>Players</th>
                     <th>Statistics</th>
@@ -966,20 +993,17 @@
                 <tbody id="statsPlayerGames">
                   <tr class="stats-skeleton-row" aria-hidden="true">
                     <td><span class="stats-skeleton stats-skeleton-line"></span></td>
-                    <td><span class="stats-skeleton stats-skeleton-line"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                   </tr>
                   <tr class="stats-skeleton-row" aria-hidden="true">
                     <td><span class="stats-skeleton stats-skeleton-line"></span></td>
-                    <td><span class="stats-skeleton stats-skeleton-line"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                   </tr>
                   <tr class="stats-skeleton-row" aria-hidden="true">
-                    <td><span class="stats-skeleton stats-skeleton-line"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
                     <td><span class="stats-skeleton stats-skeleton-line stats-skeleton-short"></span></td>
@@ -994,13 +1018,12 @@
                 <table class="stats-table">
                   <thead>
                     <tr>
-                      <th scope="col">Date</th>
-                      <th>Map</th>
+                      <th scope="col">Match</th>
                       <th>Players</th>
                       <th>Statistics</th>
                     </tr>
                   </thead>
-                  <tbody id="statsMatches"><tr class="stats-empty-row"><td colspan="4">Loading recent matches…</td></tr></tbody>
+                  <tbody id="statsMatches"><tr class="stats-empty-row"><td colspan="3">Loading recent matches…</td></tr></tbody>
                 </table>
               </div>
               <div class="stats-panel-actions" id="statsMatchesActions"></div>
@@ -1021,7 +1044,7 @@
       }
     }
   </script>
-  <script type="module" src="stats/live-stats.js?v=20261204-rank-medals-3"></script>
+  <script type="module" src="stats/live-stats.js?v=20261204-compact-match-cell"></script>
   <script type="module" src="stats/team-power-tooltip.mjs"></script>
   <script type="module" src="stats/player-rank-menu.js?v=20261125-multi-select-1"></script>
   <script type="module" src="stats/match-map-star.js?v=20261125-mega-win-tooltip-1"></script>

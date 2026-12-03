@@ -13,13 +13,6 @@ function beginTabLoading() {
     end?.();
   };
 }
-const arcModLink = document.querySelector(".topnav-actions > .arc-mod-link");
-const primaryNavigation = document.querySelector(".topnav > .topnav-primary");
-if (arcModLink && primaryNavigation) {
-  arcModLink.classList.remove("community-link");
-  primaryNavigation.append(arcModLink);
-}
-
 const discordLabel = document.querySelector(".topnav-actions > .discord-link > span");
 if (discordLabel) discordLabel.textContent = "Discord";
 

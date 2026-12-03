@@ -172,6 +172,10 @@ test('an older build deep link filters standings and replays and can return to a
   assert.equal(ui.get('waveBuildControl').hidden, false);
   assert.equal(ui.get('waveBuild').value, 'older-release');
   assert.equal(ui.get('waveTotal').textContent, '130');
+  assert.equal(ui.get('waveMore').textContent, 'Show 30 more');
+  ui.get('waveMore').fire('click'); ui.flush();
+  assert.equal(ui.games().length, 130);
+  assert.equal(ui.get('waveMore').hidden, true);
   assert.equal(ui.get('waveRankingWin')['aria-sort'], 'descending');
   assert.match(ui.get('wavePlayers').children[0].children[1].children[0].href, /build=older-release/);
   await ui.refresh();
@@ -180,6 +184,8 @@ test('an older build deep link filters standings and replays and can return to a
   ui.get('waveBuild').fire('change');
   ui.flush();
   assert.equal(ui.get('waveTotal').textContent, '260');
+  assert.equal(ui.games().length, 100);
+  assert.equal(ui.get('waveMore').textContent, 'Show 50 more');
   assert.equal(ui.url().searchParams.has('build'), false);
 });
 
@@ -192,8 +198,10 @@ test(`${legacy} links open one combined Wave-Defense entry, including both curre
   if (legacy !== 'older-release') assert.equal(ui.url().searchParams.get('ruleset'), 'mod:Wave-Defense');
   assert.equal(ui.get('waveTotal').textContent, '260');
   assert.equal(ui.get('waveProfile').hidden, true);
-  ui.get('waveMore').fire('click'); ui.flush();
-  ui.get('waveMore').fire('click'); ui.flush();
+  for (const shown of [150, 200, 250, 260]) {
+    ui.get('waveMore').fire('click'); ui.flush();
+    assert.equal(ui.games().length, shown);
+  }
   assert.equal(ui.games().length, 260);
   await ui.refresh();
   assert.equal(ui.get('waveRuleset').value, 'mod:Wave-Defense');
@@ -209,16 +217,22 @@ test('100 players and fitted whole game rows have independent, gap-free Show mor
   assert.equal(ui.get('waveMatchesWrap').style.minHeight, '4042px');
   assert.equal(ui.get('wavePlayersMore').hidden, false);
   assert.equal(ui.get('waveMore').hidden, false);
+  assert.equal(ui.get('waveMore').textContent, 'Show 50 more');
   const nextDate = ui.get('waveMatches').children[66].children[0].textContent;
   ui.get('waveMore').fire('click'); ui.flush();
-  assert.equal(ui.games().length, 166);
+  assert.equal(ui.games().length, 116);
   assert.equal(ui.games()[66].children[0].textContent, nextDate);
-  assert.equal(new Set(ui.games().map(row => row.children[0].textContent)).size, 166);
+  assert.equal(new Set(ui.games().map(row => row.children[0].textContent)).size, 116);
   assert.equal(ui.get('wavePlayers').children.length, 100);
   ui.get('wavePlayersMore').fire('click'); ui.flush();
   assert.equal(ui.get('wavePlayers').children.length, 150);
   assert.equal(ui.get('wavePlayersMore').hidden, true);
-  assert.equal(ui.games().length, 166);
+  assert.equal(ui.games().length, 116);
+  for (const shown of [166, 216]) {
+    ui.get('waveMore').fire('click'); ui.flush();
+    assert.equal(ui.games().length, shown);
+  }
+  assert.equal(ui.get('waveMore').textContent, 'Show 44 more');
   ui.get('waveMore').fire('click'); ui.flush();
   assert.equal(ui.games().length, 260);
   assert.equal(ui.get('waveMore').hidden, true);
@@ -248,7 +262,7 @@ test('filter resets, profile history and narrow layouts retain usable pagination
   assert.equal(ui.get('waveProfile').hidden, false);
   assert.equal(ui.games().length, 100);
   ui.get('waveMore').fire('click'); ui.flush();
-  assert.equal(ui.games().length, 200);
+  assert.equal(ui.games().length, 150);
   ui.get('waveRuleset').value = 'mod:Wave-Defense';
   ui.get('waveRuleset').fire('change'); ui.flush();
   assert.equal(ui.get('waveProfile').hidden, true);

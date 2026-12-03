@@ -10,6 +10,7 @@ let selected = new URLSearchParams(window.location.search).get('ruleset') || 'al
 let selectedBuild = new URLSearchParams(window.location.search).get('build') || '';
 let selectedPlayer = new URLSearchParams(window.location.search).get('player');
 const PAGE_SIZE = 100;
+const MATCH_PAGE_STEP = 50;
 let playerLimit = PAGE_SIZE;
 let matchLimit = PAGE_SIZE;
 let fitMatches = true;
@@ -416,10 +417,20 @@ function render() {
   });
   totalMatches = games.length;
   visibleMatches = Math.min(totalMatches, matchLimit);
-  $('waveMore').hidden = totalMatches <= visibleMatches;
+  updateMatchMoreButton();
   $('waveUpdated').textContent = updatedLabel(data.generatedAt);
   $('waveUpdated').title = new Date(data.generatedAt).toLocaleString();
   scheduleMatchFit();
+}
+
+function updateMatchMoreButton() {
+  const count = Math.min(MATCH_PAGE_STEP, totalMatches - visibleMatches);
+  const button = $('waveMore');
+  button.hidden = count <= 0;
+  if (count > 0) {
+    button.textContent = `Show ${count} more`;
+    button.setAttribute('aria-label', `Show ${count} more games`);
+  }
 }
 
 function scheduleMatchFit() {
@@ -442,7 +453,7 @@ function scheduleMatchFit() {
       rows.slice(visibleMatches).forEach(row => { row.hidden = true; });
       if (visibleMatches < totalMatches) wrap.style.minHeight = `${Math.ceil(height)}px`;
     }
-    $('waveMore').hidden = totalMatches <= visibleMatches;
+    updateMatchMoreButton();
   });
 }
 
@@ -563,7 +574,7 @@ $('wavePlayersMore').addEventListener('click', () => {
   render();
 });
 $('waveMore').addEventListener('click', () => {
-  matchLimit = visibleMatches + PAGE_SIZE;
+  matchLimit = Math.min(visibleMatches + MATCH_PAGE_STEP, totalMatches);
   fitMatches = false;
   render();
 });

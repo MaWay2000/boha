@@ -131,24 +131,27 @@ export async function showItemPreview(container, disclosure, {hash, file, id, pr
   const entries = Object.entries(archive?.rows[file]?.[id] || {});
   entries.sort(([a], [b]) => Number(b === property) - Number(a === property));
   if (!container.isConnected) return;
+  container.replaceChildren();
   for (const [relation, refs] of entries) {
     for (const ref of refs) {
       const item = archive.items[ref];
       const card = node('section', undefined, 'mods-item-card');
       const label = relations[relation];
       card.append(node('h4', label ? `${label} · ${item.name}` : item.name));
+      const body = node('div', undefined, 'mods-item-card-body');
+      const stats = node('div', undefined, 'mods-item-card-stats');
+      card.append(body);
+      container.append(card);
       if (item.parts.length) {
         const stage = node('div', undefined, 'mods-model-stage');
-        card.append(stage);
-        container.append(card);
+        body.append(stage);
         void mountModel(stage, item, disclosure);
-      } else {
-        container.append(card);
       }
-      card.append(statsGrid(item.stats));
+      body.append(stats);
+      stats.append(statsGrid(item.stats));
       for (const weaponId of item.weapons) {
         const weapon = archive.items[weaponId];
-        card.append(node('h5', weapon.name), statsGrid(weapon.stats));
+        stats.append(node('h5', weapon.name), statsGrid(weapon.stats));
       }
     }
   }

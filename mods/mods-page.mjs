@@ -45,37 +45,54 @@ function table(headers) {
 }
 
 function fillRows(body, rows) {
-  body.replaceChildren(...rows.map(([item, stock, mod, detail, definition]) => {
+  body.replaceChildren(...rows.flatMap(([item, stock, mod, detail, definition], index) => {
     const row = node('tr');
-    const label = node('th');
+    const label = node('th', detail ? undefined : item);
     label.scope = 'row';
+    row.append(label, node('td', valueText(stock)), node('td', valueText(mod), 'mods-new-value'));
+    const result = [row];
     if (detail) {
       const info = node('details', undefined, 'mods-stat-info');
       const heading = node('summary');
       const toggle = node('span', undefined, 'mods-stat-toggle');
       toggle.setAttribute('aria-hidden', 'true');
       heading.append(toggle, node('span', item));
-      const preview = node('div', undefined, 'mods-item-preview');
-      info.append(heading, preview, node('small', detail));
-      info.addEventListener('toggle', async () => {
-        if (!info.open || !definition || preview.dataset.loaded) return;
-        preview.dataset.loaded = 'true';
-        preview.replaceChildren();
-        try {
-          const {showItemPreview} = await import('./item-preview.mjs?v=20261204-item-models');
-          await showItemPreview(preview, info, definition);
-        } catch {
-          delete preview.dataset.loaded;
-          preview.replaceChildren(node('small', 'Item preview unavailable.'));
-        }
-      });
+      info.append(heading, node('small', detail));
       label.append(info);
-    } else {
-      label.textContent = item;
+      if (definition) result.push(itemPreviewRow(info, heading, definition, index));
     }
-    row.append(label, node('td', valueText(stock)), node('td', valueText(mod), 'mods-new-value'));
-    return row;
+    return result;
   }));
+}
+
+function itemPreviewRow(disclosure, heading, definition, index) {
+  const row = node('tr', undefined, 'mods-item-preview-row');
+  row.hidden = true;
+  row.id = `mods-item-preview-${index}`;
+  heading.setAttribute('aria-controls', row.id);
+  const cell = node('td');
+  cell.colSpan = 3;
+  const preview = node('div', undefined, 'mods-item-preview');
+  cell.append(preview);
+  row.append(cell);
+
+  let requested = false;
+  disclosure.addEventListener('toggle', async () => {
+    row.hidden = !disclosure.open || !preview.childElementCount;
+    if (!disclosure.open || requested) return;
+    requested = true;
+    row.hidden = false;
+    preview.replaceChildren(node('small', 'Loading item details…'));
+    try {
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-model-stats-layout');
+      await showItemPreview(preview, disclosure, definition);
+    } catch {
+      requested = false;
+      preview.replaceChildren(node('small', 'Item preview unavailable.'));
+    }
+    row.hidden = !disclosure.open || !preview.childElementCount;
+  });
+  return row;
 }
 
 function renderComparison(data) {

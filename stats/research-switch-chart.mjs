@@ -1,12 +1,8 @@
 const dataUrl = new URL('./research-switches.json', import.meta.url);
-let cachedData;
-
 async function loadData() {
-  if (!cachedData) cachedData = fetch(dataUrl).then(response => {
-    if (!response.ok) throw new Error('Research timings could not be loaded.');
-    return response.json();
-  }).catch(error => { cachedData = null; throw error; });
-  return cachedData;
+  const response = await fetch(dataUrl, {cache: 'no-cache'});
+  if (!response.ok) throw new Error('Research timings could not be loaded.');
+  return response.json();
 }
 
 function renderChart(doc, container, bins) {

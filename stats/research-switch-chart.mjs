@@ -5,7 +5,14 @@ async function loadData() {
   return response.json();
 }
 
-function renderChart(doc, container, bins) {
+// Published bins use completion minus start, from -10s to +1.5s.
+// The chart axis uses start minus completion, from -1.5s to +10s.
+export function displayTimingBins(bins) {
+  return [...bins].reverse();
+}
+
+function renderChart(doc, container, sourceBins) {
+  const bins = displayTimingBins(sourceBins);
   const peak = Math.max(1, ...bins);
   const total = bins.reduce((sum, count) => sum + count, 0);
   let cumulative = 0, percent = 10;

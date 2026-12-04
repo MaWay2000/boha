@@ -1,4 +1,4 @@
-import {openResearchSwitchChart} from './research-switch-chart.mjs?v=20261204-research-updates';
+import {openResearchSwitchChart} from './research-switch-chart.mjs?v=20261204-research-axis-fix';
 import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync-1';
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';

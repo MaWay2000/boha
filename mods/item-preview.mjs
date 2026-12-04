@@ -15,6 +15,12 @@ const labels = {
   numRounds: 'Rounds per salvo', armourKinetic: 'Kinetic armor', armourHeat: 'Thermal armor',
   weight: 'Weight', weaponSlots: 'Weapon slots', speed: 'Speed', turnSpeed: 'Turn speed', range: 'Range'
 };
+const benefitDirection = {
+  buildPower: -1, buildPoints: -1, minRange: -1,
+  hitpoints: 1, armour: 1, thermal: 1, armourKinetic: 1, armourHeat: 1, resistance: 1,
+  damage: 1, radiusDamage: 1, range: 1, longRange: 1, shortHit: 1, longHit: 1, numRounds: 1,
+  weaponSlots: 1, speed: 1, turnSpeed: 1
+};
 const formatter = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
 const assetPath = file => new URL(`./preview-assets/${file}`, import.meta.url);
 const geometries = new Map();
@@ -117,11 +123,22 @@ function statsGrid({stats, stockDifferences}) {
   for (const [key, value] of Object.entries(stats)) {
     if (!Number.isFinite(value)) continue;
     const displayed = node('dd');
+    const formatted = statValue(key, value);
     const stock = stockDifferences?.[key];
     if (Number.isFinite(stock) && stock !== value) {
       displayed.append(node('span', `Stock ${statValue(key, stock)} →`, 'mods-stock-stat'), ' ');
+      const direction = benefitDirection[key];
+      if (direction) {
+        const outcome = (value - stock) * direction > 0 ? 'Buff' : 'Nerf';
+        const change = node('span', formatted, `mods-stat-${outcome.toLowerCase()}`);
+        change.title = outcome;
+        displayed.append(change, node('span', ` (${outcome.toLowerCase()})`, 'visually-hidden'));
+      } else {
+        displayed.append(formatted);
+      }
+    } else {
+      displayed.append(formatted);
     }
-    displayed.append(statValue(key, value));
     list.append(node('dt', labels[key] || key), displayed);
   }
   return list;

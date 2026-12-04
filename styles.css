@@ -4864,7 +4864,7 @@ main {
 }
 
 
-#leaderboards .stats-profile-metrics article {
+#leaderboards .stats-profile-metrics .stats-research-trigger {
   position: relative;
   padding-bottom: 18px;
   background:
@@ -4875,8 +4875,8 @@ main {
   animation: stats-research-edge-flow 2.8s ease-in-out infinite alternate;
 }
 
-#leaderboards .stats-profile-metrics article::before,
-#leaderboards .stats-profile-metrics article::after {
+#leaderboards .stats-profile-metrics .stats-research-trigger::before,
+#leaderboards .stats-profile-metrics .stats-research-trigger::after {
   content: "";
   position: absolute;
   left: 0;
@@ -4893,7 +4893,7 @@ main {
   animation: stats-research-chevron 4s linear infinite;
 }
 
-#leaderboards .stats-profile-metrics article::after {
+#leaderboards .stats-profile-metrics .stats-research-trigger::after {
   animation-delay: -2s;
 }
 
@@ -4908,11 +4908,11 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #leaderboards .stats-profile-metrics article,
-  #leaderboards .stats-profile-metrics article::before,
-  #leaderboards .stats-profile-metrics article::after { animation: none; }
-  #leaderboards .stats-profile-metrics article::before { offset-distance: 25%; }
-  #leaderboards .stats-profile-metrics article::after { offset-distance: 75%; opacity: .65; }
+  #leaderboards .stats-profile-metrics .stats-research-trigger,
+  #leaderboards .stats-profile-metrics .stats-research-trigger::before,
+  #leaderboards .stats-profile-metrics .stats-research-trigger::after { animation: none; }
+  #leaderboards .stats-profile-metrics .stats-research-trigger::before { offset-distance: 25%; }
+  #leaderboards .stats-profile-metrics .stats-research-trigger::after { offset-distance: 75%; opacity: .65; }
 }
 
 .stats-profile-metrics .stats-research-trigger { cursor: pointer; }

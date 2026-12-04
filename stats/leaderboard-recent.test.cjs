@@ -11,7 +11,10 @@ function loadMatchRenderers(context) {
     name: '2x Module Cost Mod', summary: 'Raises module prices.'
   }};
   vm.runInContext(source.slice(source.indexOf('function renderMatchMod('), source.indexOf('function getMatchTeamPowerDifference(')), context);
+  vm.runInContext(source.slice(source.indexOf('function renderMegaWinStar('), source.indexOf('function renderRecentMatchMap(')), context);
   vm.runInContext(source.slice(source.indexOf('function renderReplayAnalysisLink('), source.indexOf('function formatDate(')), context);
+  context.getMatchTeamStrengths = game => game.teams;
+  context.getUpsetWinningTeams = () => [];
 }
 
 test('map links supply the full name to the styled tooltip and keep the match filter target', () => {
@@ -46,7 +49,7 @@ test('right panel switches between recent matches, a profile and selected-player
     getReplaySource: () => ({replayUrl: 'https://replay.test/game.wzrp', label: 'Bohan', pageUrl: ''}),
     getReplayAnalyzerUrl: () => 'replay-analyzer.html',
     renderMatchup(game, options) { context.matchupOptions = options; return '<div class="stats-team-inline-power">Team roster</div>'; },
-    renderRecentMatchMap: game => `<a class="stats-recent-map-name" href="#${game.mapName}">${game.mapName}</a>`,
+    renderMapFilterLink: name => `<a class="stats-recent-map-name" href="#${name}">${name}</a>`,
     formatMatchDate: () => '2026.11.24',
     formatMatchTime: () => '2:53 AM', formatDuration: () => '26:00',
     bindCopyButtons() {}, bindPlayerGameJumpLinks() {}
@@ -105,7 +108,8 @@ function matchFixture(sidebar) {
     renderMapSummary() {}, renderMatchActions: (...values) => actions.push(values),
     getReplaySource: game => ({replayUrl: game.replayUrl, label: 'Replay source', pageUrl: 'https://source.test/'}),
     escapeHtml: value => String(value), formatMatchDate: value => String(value), formatMatchTime: () => 'time',
-    renderRecentMatchMap: game => game.mapName, formatDuration: value => String(value), renderMatchup: () => 'players',
+    renderRecentMatchMap: game => game.mapName, renderMapFilterLink: name => name,
+    formatDuration: value => String(value), renderMatchup: () => 'players',
     getReplayAnalyzerUrl: url => 'analyzer?replay=' + url
   });
   loadMatchRenderers(context);

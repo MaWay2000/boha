@@ -2289,10 +2289,15 @@ function getUpsetWinningTeams(teams) {
     .map(({ team }) => team);
 }
 
+function renderMegaWinStar(game) {
+  if (game.arcMatch || !getUpsetWinningTeams(getMatchTeamStrengths(game)).length) return "";
+  return '<span class="stats-mega-win-star" role="img" title="Mega win: the lower-powered team won." aria-label="Mega win">&#9733;</span>';
+}
+
 function renderRecentMatchMap(game) {
   const link = renderMapFilterLink(game.mapName, game.mapName, "stats-recent-map-name");
-  if (game.arcMatch || !getUpsetWinningTeams(getMatchTeamStrengths(game)).length) return link;
-  return `<div class="stats-recent-map-line">${link}<span class="stats-mega-win-star" role="img" title="Mega win: the lower-powered team won." aria-label="Mega win">&#9733;</span></div>`;
+  const star = renderMegaWinStar(game);
+  return star ? `<div class="stats-recent-map-line">${link}${star}</div>` : link;
 }
 
 function renderMatchMod(mods) {
@@ -2312,8 +2317,8 @@ function renderMatchMod(mods) {
 
 function renderCompactMatchCell(game) {
   return `<td class="stats-recent-match-meta">
-    <div class="stats-recent-map-heading">${renderRecentMatchMap(game)}${renderMatchMod(game.mods)}</div>
-    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}</span>
+    <div class="stats-recent-map-heading">${renderMapFilterLink(game.mapName, game.mapName, "stats-recent-map-name")}${renderMatchMod(game.mods)}</div>
+    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}${renderMegaWinStar(game)}</span>
     <span class="stats-recent-match-date">
       <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
       <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>

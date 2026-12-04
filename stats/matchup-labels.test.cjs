@@ -18,6 +18,9 @@ const context = vm.createContext({
   formatRecordPercentage: (wins, games) => `${Math.round(100 * wins / games)}%`,
   isBannedAccount: account => Boolean(account?.banned),
   renderMapFilterLink: (name, label, className) => `<a class="${className}" href="#map">${label}</a>`,
+  formatDuration: () => '33:09',
+  formatMatchDate: () => '2026.12.03',
+  formatMatchTime: () => '9:17 PM',
   escapeHtml: value => String(value).replaceAll('"', '&quot;')
 });
 vm.runInContext(
@@ -35,6 +38,8 @@ test('1v1 matchup layouts keep personal percentages and hide duplicate team-powe
   const game = {mapName: 'RO_1v1Full', ratingMethod: 'maway-v1', teams: [winner, loser, {players: []}]};
   const map = context.renderRecentMatchMap(game);
   assert.match(map, /RO_1v1Full<\/a><span class="stats-mega-win-star"[^>]*aria-label="Mega win"[^>]*>&#9733;<\/span>/);
+  const compact = context.renderCompactMatchCell(game);
+  assert.match(compact, /RO_1v1Full<\/a><\/div>\s*<span class="stats-recent-map-duration" title="Match duration">33:09<span class="stats-mega-win-star"/);
   assert.equal((map.match(/class="stats-mega-win-star"/g) || []).length, 1);
   assert.doesNotMatch(context.renderRecentMatchMap({...game, teams: [team(1, 60, 'winner'), team(1, 40, 'loser')]}), /stats-mega-win-star/);
   for (const variant of ['chips','tiles','inline-power']) {

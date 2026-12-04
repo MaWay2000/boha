@@ -7,9 +7,9 @@
   <title>Warzone 2100 Mods</title>
   <link rel="icon" href="assets/warzone2100-gamehub-logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css?v=20261203-match-mods-1">
-  <link rel="stylesheet" href="mods/mods.css?v=20261204-heading-spacing">
+  <link rel="stylesheet" href="mods/mods.css?v=20261204-archive-list">
   <script src="embedded-page.js?v=20260720-1" defer></script>
-  <script type="module" src="mods/mods-page.mjs?v=20261203-match-mods-1"></script>
+  <script type="module" src="mods/mods-page.mjs?v=20261204-archive-list"></script>
 </head>
 <body class="embedded-page">
   <main class="page-shell mods-page">
@@ -21,9 +21,9 @@
       <a href="mod-viewer/">Compare local files</a>
     </header>
     <div class="mods-layout">
-      <aside class="mods-picker" aria-label="Mod archive selection">
-        <label for="mod-selection" id="mod-selection-label">Mod archive</label>
-        <select id="mod-selection"></select>
+      <aside class="mods-picker" aria-labelledby="mod-selection-label">
+        <h2 id="mod-selection-label">Mod archive</h2>
+        <ul id="mod-selection" class="mods-list"></ul>
         <p id="mod-selection-note" hidden>Archives are listed in the order recorded by the match.</p>
         <a id="mod-catalog-link" href="./?tab=mods" target="_top" hidden>Browse all mods</a>
       </aside>

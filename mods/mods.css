@@ -7,9 +7,21 @@
 .mods-header p, .mods-detail p, .mods-picker p { color: var(--steel); margin: 8px 0 0; }
 .mods-layout { display: grid; grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .mods-picker, .mods-detail { padding: clamp(14px, 2.5vw, 26px); background: #081822; border: 1px solid #264756; border-top-color: #347b91; border-radius: 6px; }
-.mods-picker label, .mods-filter { display: grid; gap: 7px; color: var(--steel); }
-.mods-page select, .mods-page input { width: 100%; padding: 8px; border: 1px solid #416472; border-radius: 4px; background: #102530; color: #eef7ff; font: inherit; }
-.mods-picker select, .mods-picker a { margin-top: 9px; }
+.mods-picker h2 { margin: 0 0 8px; color: var(--steel); font-size: 1rem; font-weight: 500; }
+.mods-list, .mods-versions { list-style: none; padding: 0; margin: 0; }
+.mods-list > li + li { border-top: 1px solid #254350; }
+.mods-archive-row { display: flex; align-items: center; gap: 4px; }
+.mods-archive-choice, .mods-versions-toggle { background: none; border: 1px solid transparent; border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+.mods-archive-choice { flex: 1; width: 100%; padding: 8px 5px; text-align: left; }
+.mods-archive-choice small { display: block; color: var(--steel); font-size: 0.75rem; }
+.mods-archive-choice:hover, .mods-archive-choice[aria-current="true"], .mods-versions-toggle:hover { color: #a1edff; background: #102a36; }
+.mods-archive-choice:focus-visible, .mods-versions-toggle:focus-visible { outline: 2px solid #85e8f9; }
+.mods-versions-toggle { flex: 0 0 32px; height: 32px; padding: 0; color: #a1edff; border-color: #315564; }
+.mods-versions { margin: 0 0 8px 10px; padding-left: 6px; border-left: 1px solid #315564; }
+.mods-versions .mods-archive-choice { padding-block: 5px; font-size: 0.85rem; }
+.mods-filter { display: grid; gap: 7px; color: var(--steel); }
+.mods-page input { width: 100%; padding: 8px; border: 1px solid #416472; border-radius: 4px; background: #102530; color: #eef7ff; font: inherit; }
+.mods-picker a { margin-top: 9px; }
 .mods-picker a:not([hidden]) { display: inline-block; }
 .mods-detail h3 { margin: 22px 0 9px; }
 .mods-filter { max-width: 360px; margin-top: 12px; }

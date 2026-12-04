@@ -1,6 +1,6 @@
-import catalog from './catalog.mjs?v=20261203-match-mods-1';
+import catalog from './catalog.mjs?v=20261204-archive-list';
 
-const select = document.getElementById('mod-selection');
+const archiveList = document.getElementById('mod-selection');
 const title = document.getElementById('mod-title');
 const summary = document.getElementById('mod-summary');
 const comparison = document.getElementById('mod-comparison');
@@ -10,10 +10,6 @@ const params = new URLSearchParams(location.search);
 const hashPattern = /^[a-f0-9]{64}$/;
 const recorded = [...new Set((params.get('mod') || '').toLowerCase().split(',').filter(hash => hashPattern.test(hash)))];
 const legacyName = params.get('name')?.trim();
-const catalogHashes = Object.keys(catalog).sort((a, b) => catalog[a].name.localeCompare(catalog[b].name));
-const choices = recorded.length ? recorded : catalogHashes;
-const duplicateNames = new Set(catalogHashes.map(hash => catalog[hash].name)
-  .filter((name, index, names) => names.indexOf(name) !== index));
 const fieldLabels = { buildPower: 'Build cost (power)', buildPoints: 'Build points', hitpoints: 'Hit points',
   requiredResearch: 'Required research', researchPower: 'Research cost (power)', researchPoints: 'Research points' };
 const fieldName = key => fieldLabels[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -128,21 +124,88 @@ async function openMod(hash) {
   }
 }
 
-const preferred = choices.includes(params.get('archive')) ? params.get('archive')
-  : recorded[0] || catalogHashes.find(hash => catalog[hash].name === '2x Module Cost Mod');
-for (const hash of choices) {
-  const entry = catalog[hash];
-  const label = entry && !duplicateNames.has(entry.name) ? entry.name : `${entry?.name || 'Recorded mod'} · ${hash.slice(0, 8)}`;
-  select.add(new Option(label, hash));
+const groups = new Map();
+for (const [hash, entry] of Object.entries(catalog)) {
+  if (!groups.has(entry.name)) groups.set(entry.name, []);
+  groups.get(entry.name).push(hash);
 }
+const sortedGroups = [...groups].sort(([a], [b]) => a.localeCompare(b));
+for (const hashes of groups.values()) {
+  hashes.sort((a, b) => (catalog[b].buildTimestamp || '').localeCompare(catalog[a].buildTimestamp || ''));
+}
+
 const nameOnly = Boolean(legacyName && !recorded.length);
-if (nameOnly) select.add(new Option(legacyName, ''), 0);
-select.value = nameOnly ? '' : preferred || '';
+const preferred = params.get('archive');
+const selected = recorded.length
+  ? (recorded.includes(preferred) ? preferred : recorded[0])
+  : (Object.hasOwn(catalog, preferred) ? preferred : nameOnly ? '' : sortedGroups[0]?.[1][0]);
+let activeChoice;
+
+function archiveChoice(hash, label, version) {
+  const choice = node('button', label, 'mods-archive-choice');
+  choice.type = 'button';
+  if (version) choice.append(node('small', version));
+  if (hash === selected) {
+    choice.setAttribute('aria-current', 'true');
+    activeChoice = choice;
+  }
+  choice.addEventListener('click', () => {
+    activeChoice?.removeAttribute('aria-current');
+    choice.setAttribute('aria-current', 'true');
+    activeChoice = choice;
+    params.set('archive', hash);
+    history.replaceState(null, '', `?${params}`);
+    openMod(hash);
+  });
+  return choice;
+}
+
+function appendArchive(hash, label, version) {
+  const item = node('li');
+  item.append(archiveChoice(hash, label, version));
+  archiveList.append(item);
+}
+
+function appendGroup(name, [latest, ...older]) {
+  if (!older.length) {
+    appendArchive(latest, name);
+    return;
+  }
+  const item = node('li');
+  const row = node('div', undefined, 'mods-archive-row');
+  const versions = node('ul', undefined, 'mods-versions');
+  versions.id = `mod-versions-${latest}`;
+  for (const hash of older) {
+    const version = node('li');
+    version.append(archiveChoice(hash, hash.slice(0, 8), catalog[hash].buildTimestamp?.slice(0, 10)));
+    versions.append(version);
+  }
+  const toggle = node('button', undefined, 'mods-versions-toggle');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-controls', versions.id);
+  const setExpanded = expanded => {
+    versions.hidden = !expanded;
+    toggle.textContent = expanded ? '−' : '+';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.setAttribute('aria-label', `${expanded ? 'Hide' : 'Show'} older versions of ${name}`);
+  };
+  setExpanded(older.includes(selected));
+  toggle.addEventListener('click', () => setExpanded(versions.hidden));
+  row.append(archiveChoice(latest, name, `Latest · ${latest.slice(0, 8)}`), toggle);
+  item.append(row, versions);
+  archiveList.append(item);
+}
+
+if (recorded.length) {
+  for (const hash of recorded) {
+    const entry = catalog[hash];
+    appendArchive(hash, entry?.name || 'Recorded mod',
+      !entry || groups.get(entry.name).length > 1 ? hash.slice(0, 8) : '');
+  }
+} else {
+  if (nameOnly) appendArchive('', legacyName);
+  for (const [name, hashes] of sortedGroups) appendGroup(name, hashes);
+}
 document.getElementById('mod-catalog-link').hidden = !recorded.length && !nameOnly;
 document.getElementById('mod-selection-note').hidden = recorded.length < 2;
-select.addEventListener('change', () => {
-  params.set('archive', select.value);
-  history.replaceState(null, '', `?${params}`);
-  openMod(select.value);
-});
-openMod(select.value);
+openMod(selected || '');

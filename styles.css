@@ -2963,8 +2963,8 @@ main {
 .stats-player-power-line,
 .stats-team-inline-power .stats-team-player::before {
   position: absolute;
-  inset: auto 0 -4px;
-  height: 2px;
+  inset: auto 0 -5px;
+  height: 3px;
   border-radius: 2px;
   pointer-events: none;
 }
@@ -3042,21 +3042,21 @@ main {
 }
 
 .stats-team.stats-team-power-fill {
-  padding-bottom: 16.5px;
+  padding-bottom: 13.875px;
   border-color: transparent;
   background: none;
 }
 
 .stats-team.stats-team-power-fill:has(.stats-team-player) {
-  padding-bottom: 20.5px;
+  padding-bottom: 18.875px;
 }
 
 .stats-team-power-fill::before,
 .stats-team-power-trigger {
   position: absolute;
   inset: auto 7px 4px;
-  height: 10.5px;
-  border-radius: 5.25px;
+  height: 7.875px;
+  border-radius: 4px;
 }
 
 .stats-team-power-fill::before {

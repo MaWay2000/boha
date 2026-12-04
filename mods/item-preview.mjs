@@ -138,6 +138,7 @@ export async function showItemPreview(container, disclosure, {hash, file, id, pr
       const card = node('section', undefined, 'mods-item-card');
       const label = relations[relation];
       card.append(node('h4', label ? `${label} · ${item.name}` : item.name));
+      card.append(node('small', `Archive ID · ${ref.slice(ref.lastIndexOf('/') + 1)}`, 'mods-item-id'));
       const body = node('div', undefined, 'mods-item-card-body');
       const stats = node('div', undefined, 'mods-item-card-stats');
       card.append(body);

@@ -54,6 +54,8 @@
 .mods-item-card-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .mods-item-card-stats { flex: 1 1 165px; min-width: 0; max-width: 24rem; }
 .mods-item-card h4, .mods-item-card h5 { margin: 0 0 6px; color: #a1edff; }
+.mods-item-card h4 { margin-bottom: 0; }
+.mods-item-card .mods-item-id { margin: 3px 0 8px; }
 .mods-item-card h5 { margin-top: 9px; font-size: .85rem; }
 .mods-item-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; margin: 0; font-size: .8rem; }
 .mods-item-stats dt { color: var(--steel); }

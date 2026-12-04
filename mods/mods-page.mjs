@@ -84,7 +84,7 @@ function itemPreviewRow(disclosure, heading, definition, index) {
     row.hidden = false;
     preview.replaceChildren(node('small', 'Loading item details…'));
     try {
-      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-model-stats-layout');
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-model-archive-id');
       await showItemPreview(preview, disclosure, definition);
     } catch {
       requested = false;

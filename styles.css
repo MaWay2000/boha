@@ -4841,3 +4841,22 @@ main {
     inset 0 -2px 0 rgba(0, 117, 158, 0.18);
 }
 
+
+.stats-profile-metrics .stats-research-trigger { cursor: pointer; }
+.stats-profile-metrics .stats-research-trigger:hover, .stats-profile-metrics .stats-research-trigger:focus-visible { outline: 2px solid #78dfed; outline-offset: -2px; }
+.research-switch-dialog { width: min(94vw, 1800px); max-width: none; max-height: 90vh; padding: 1.25rem; border: 1px solid #315365; border-radius: .6rem; color: #e8f5fb; background: #10202b; }
+.research-switch-dialog::backdrop { background: rgba(0, 8, 14, .8); }
+.research-switch-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.research-switch-dialog h2 { margin: 0; font: 700 1.1rem 'Oxanium', sans-serif; }
+.research-switch-dialog header button { border: 0; padding: .2rem .55rem; background: transparent; color: #e8f5fb; font-size: 1.8rem; cursor: pointer; }
+.research-switch-content { margin-top: 1rem; }
+.research-switch-chart { display: flex; gap: 1px; width: 100%; height: min(42vh, 320px); min-height: 180px; padding-top: 1.5em; overflow: hidden; }
+.research-switch-column { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; font-size: .75rem; color: #a9c5d5; font-variant-numeric: tabular-nums; }
+.research-switch-area { position: relative; display: flex; flex: 1 1 0; align-items: end; width: 100%; min-height: 0; border-bottom: 1px solid #416676; }
+.research-switch-area:hover, .research-switch-area:focus-visible { z-index: 2; }
+.research-switch-bar { width: 100%; border-radius: .2rem .2rem 0 0; background: #80dbe5; }
+.research-switch-count { display: none; position: absolute; z-index: 2; left: 50%; transform: translate(-50%, -2px); padding: .1rem .3rem; border-radius: .2rem; background: #08151e; color: #fff; white-space: nowrap; pointer-events: none; }
+.research-switch-area:hover .research-switch-count, .research-switch-area:focus-visible .research-switch-count { display: block; }
+.research-switch-marker { position: absolute; z-index: 1; left: 50%; top: 0; bottom: 0; border-left: 2px solid #ffcf52; padding-left: 3px; color: #ffcf52; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; }
+.research-switch-column:last-child .research-switch-marker { transform: translateX(-100%); border-left: 0; border-right: 2px solid #ffcf52; padding: 0 3px 0 0; }
+.research-switch-tick { height: 1.5em; flex: 0 0 1.5em; white-space: nowrap; }

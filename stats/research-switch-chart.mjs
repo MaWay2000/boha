@@ -1,0 +1,85 @@
+const dataUrl = new URL('./research-switches.json', import.meta.url);
+let cachedData;
+
+async function loadData() {
+  if (!cachedData) cachedData = fetch(dataUrl).then(response => {
+    if (!response.ok) throw new Error('Research timings could not be loaded.');
+    return response.json();
+  }).catch(error => { cachedData = null; throw error; });
+  return cachedData;
+}
+
+function renderChart(doc, container, bins) {
+  const peak = Math.max(1, ...bins);
+  const total = bins.reduce((sum, count) => sum + count, 0);
+  let cumulative = 0, percent = 10;
+  const tickStep = Math.max(1, Math.ceil(60 * bins.length / Math.max(container.clientWidth, 1)));
+  const fragment = doc.createDocumentFragment();
+  bins.forEach((count, i) => {
+    const column = doc.createElement('div');
+    column.className = 'research-switch-column';
+    const area = doc.createElement('div');
+    area.className = 'research-switch-area';
+    area.tabIndex = 0;
+    const seconds = (i - 15) / 10;
+    area.setAttribute('aria-label', `${seconds.toFixed(1)} seconds relative to completion: ${count.toLocaleString()} switches`);
+    const bar = doc.createElement('div');
+    bar.className = 'research-switch-bar';
+    bar.style.height = `${count / peak * 100}%`;
+    const tooltip = doc.createElement('span');
+    tooltip.className = 'research-switch-count';
+    tooltip.style.bottom = `${count / peak * 100}%`;
+    tooltip.textContent = count.toLocaleString();
+    area.append(bar, tooltip);
+    cumulative += count;
+    const markers = [];
+    while (total && percent <= 100 && cumulative * 100 >= total * percent) {
+      markers.push(`${percent}%`);
+      percent += 10;
+    }
+    if (markers.length) {
+      const marker = doc.createElement('span');
+      marker.className = 'research-switch-marker';
+      marker.textContent = markers.join(' / ');
+      marker.setAttribute('aria-hidden', 'true');
+      area.append(marker);
+    }
+    const tick = doc.createElement('span');
+    tick.className = 'research-switch-tick';
+    if (i === 15 || (i - 15) % tickStep === 0) tick.textContent = seconds === 0 ? '0' : `${seconds > 0 ? '+' : ''}${seconds.toFixed(1)}`;
+    column.append(area, tick);
+    fragment.append(column);
+  });
+  container.replaceChildren(fragment);
+}
+
+export async function openResearchSwitchChart(playerKey, playerName) {
+  let doc = document;
+  try { if (window.parent !== window && window.parent.document) doc = window.parent.document; } catch { /* use the current document */ }
+  let dialog = doc.getElementById('research-switch-dialog');
+  if (!dialog) {
+    dialog = doc.createElement('dialog');
+    dialog.id = 'research-switch-dialog';
+    dialog.className = 'research-switch-dialog';
+    dialog.innerHTML = '<header><h2></h2><button type="button" aria-label="Close research chart">×</button></header><div class="research-switch-content" role="status"></div>';
+    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    doc.body.append(dialog);
+  }
+  dialog.querySelector('h2').textContent = `${playerName} · Research switches`;
+  const content = dialog.querySelector('.research-switch-content');
+  content.className = 'research-switch-content';
+  content.textContent = 'Loading research timings…';
+  if (!dialog.open) dialog.showModal();
+  try {
+    const data = await loadData();
+    if (!dialog.open || dialog.querySelector('h2').textContent !== `${playerName} · Research switches`) return;
+    const bins = data[playerKey]?.bins;
+    if (!Array.isArray(bins) || bins.length !== 116) { content.textContent = 'Research timing data is not available for this player.'; return; }
+    content.className = 'research-switch-content research-switch-chart';
+    content.setAttribute('aria-label', 'Research switches from 1.5 seconds before to 10 seconds after completion. Yellow lines mark cumulative 10% intervals.');
+    renderChart(doc, content, bins);
+  } catch {
+    content.textContent = 'Research timing data could not be loaded.';
+  }
+}

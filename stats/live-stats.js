@@ -1,3 +1,4 @@
+import {openResearchSwitchChart} from './research-switch-chart.mjs?v=20261204-research-popup';
 import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync-1';
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
@@ -2220,7 +2221,7 @@ function renderPlayerProfile(account) {
       <article><span>Current ELO</span><strong>${account.discounted ? "Provisional" : account.elo.toFixed(2)}</strong></article>
       <article><span>Best ELO</span><strong>${peakElo == null ? "--" : peakElo.toFixed(2)}</strong></article>
       <article><span>Win / loss</span><strong>${formatRecordPercentage(displayStats.wins, gameCount)} / ${formatRecordPercentage(displayStats.losses, gameCount)}</strong></article>
-      <article tabindex="0" data-text-tooltip="${averageResearch ? `Average research-lab activity across ${averageResearch.games} recorded ${averageResearch.games === 1 ? "game" : "games"}.` : "No recorded research telemetry."}"><span>Avg research</span><strong>${averageResearch ? `${averageResearch.average.toFixed(2)}%` : "--"}</strong></article>
+      <article class="stats-research-trigger" data-research-chart role="button" tabindex="0" aria-label="Open ${escapeHtml(account.name)} research timing chart"><span>Avg research</span><strong>${averageResearch ? `${averageResearch.average.toFixed(2)}%` : "--"}</strong></article>
       <article><span>Win streak</span><strong>${currentWinStreak} ${currentWinStreak === 1 ? "win" : "wins"}</strong></article>
       <article class="stats-profile-form"><span>Recent form</span><strong>${recentOutcomes.map((outcome) => `<i class="${outcome.className}" tabindex="0" data-text-tooltip="${escapeHtml(outcome.label)}">${escapeHtml(outcome.label.charAt(0))}</i>`).join("") || "--"}</strong></article>
     </div>
@@ -2238,6 +2239,10 @@ function renderPlayerProfile(account) {
   `;
 
   initEloChartTooltip(playerProfileElement);
+  const researchTrigger = playerProfileElement.querySelector('[data-research-chart]');
+  const showResearchChart = () => openResearchSwitchChart(getCompactAccountKey(getAccountExpandKey(account)).replace(/^p/, ''), account.name);
+  researchTrigger.addEventListener('click', showResearchChart);
+  researchTrigger.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showResearchChart(); } });
 
   initFavoriteUnitPreview(
     playerProfileElement.querySelector("[data-favorite-unit-preview]"),

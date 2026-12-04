@@ -121,7 +121,7 @@ function statsGrid(stats) {
   return list;
 }
 
-export async function showItemPreview(container, disclosure, {hash, file, id, property}) {
+export async function showItemPreview(container, disclosure, {hash, file, id}) {
   archiveIndex ??= load(new URL('./item-previews.json?v=20261204-item-models', import.meta.url), 'json')
     .catch(error => {
       archiveIndex = undefined;
@@ -129,7 +129,6 @@ export async function showItemPreview(container, disclosure, {hash, file, id, pr
     });
   const archive = (await archiveIndex)[hash];
   const entries = Object.entries(archive?.rows[file]?.[id] || {});
-  entries.sort(([a], [b]) => Number(b === property) - Number(a === property));
   if (!container.isConnected) return;
   container.replaceChildren();
   for (const [relation, refs] of entries) {

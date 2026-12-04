@@ -14,6 +14,8 @@ const fieldLabels = { buildPower: 'Build cost (power)', buildPoints: 'Build poin
   redStructures: 'Replaced structures', resultStructures: 'Unlocked structures',
   requiredResearch: 'Required research', researchPower: 'Research cost (power)', researchPoints: 'Research points' };
 const fieldName = key => fieldLabels[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2');
+const statTypes = {body: 'Body', propulsion: 'Propulsion', research: 'Research',
+  sensor: 'Sensor', structure: 'Structure', weapons: 'Weapon'};
 let currentRequest;
 
 function node(tag, text, className) {
@@ -45,54 +47,52 @@ function table(headers) {
 }
 
 function fillRows(body, rows) {
-  body.replaceChildren(...rows.flatMap(([item, stock, mod, detail, definition], index) => {
+  body.replaceChildren(...rows.map(([item, stock, mod]) => {
     const row = node('tr');
-    const label = node('th', detail ? undefined : item);
+    const label = node('th', item);
     label.scope = 'row';
     row.append(label, node('td', valueText(stock)), node('td', valueText(mod), 'mods-new-value'));
-    const result = [row];
-    if (detail) {
-      const info = node('details', undefined, 'mods-stat-info');
-      const heading = node('summary');
-      const toggle = node('span', undefined, 'mods-stat-toggle');
-      toggle.setAttribute('aria-hidden', 'true');
-      heading.append(toggle, node('span', item));
-      info.append(heading, node('small', detail));
-      label.append(info);
-      if (definition) result.push(itemPreviewRow(info, heading, definition, index));
-    }
-    return result;
+    return row;
   }));
 }
 
-function itemPreviewRow(disclosure, heading, definition, index) {
-  const row = node('tr', undefined, 'mods-item-preview-row');
-  row.hidden = true;
-  row.id = `mods-item-preview-${index}`;
-  heading.setAttribute('aria-controls', row.id);
-  const cell = node('td');
-  cell.colSpan = 3;
-  const preview = node('div', undefined, 'mods-item-preview');
-  cell.append(preview);
-  row.append(cell);
+function statChangeGroup({item, id, file, added, fields}, hash, stock) {
+  const disclosure = node('details', undefined, 'mods-stat-info');
+  const heading = node('summary');
+  const toggle = node('span', undefined, 'mods-stat-toggle');
+  toggle.setAttribute('aria-hidden', 'true');
+  const filename = file.split('/').at(-1).replace(/\.json$/, '');
+  const kind = statTypes[filename];
+  const count = `${fields.length} ${fields.length === 1 ? 'stat' : 'stats'}`;
+  heading.append(toggle, node('span', item, 'mods-stat-name'),
+    node('span', kind ? `${kind} · ${count}` : count, 'mods-stat-count'));
+  disclosure.append(heading);
 
-  let requested = false;
+  const preview = node('div', undefined, 'mods-item-preview');
+  const content = node('div', undefined, 'mods-stat-content');
+  let tableRendered = false;
+  let previewRequested = false;
   disclosure.addEventListener('toggle', async () => {
-    row.hidden = !disclosure.open || !preview.childElementCount;
-    if (!disclosure.open || requested) return;
-    requested = true;
-    row.hidden = false;
+    if (!disclosure.open) return;
+    if (!tableRendered) {
+      tableRendered = true;
+      const [wrapper, body] = table(['Stat', stock, 'Archive value']);
+      fillRows(body, fields.map(([property, original, value]) => [fieldName(property), original, value]));
+      content.append(preview, wrapper, node('small', `${added ? 'New entry · ' : ''}${file}`));
+      disclosure.append(content);
+    }
+    if (previewRequested) return;
+    previewRequested = true;
     preview.replaceChildren(node('small', 'Loading item details…'));
     try {
-      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-model-archive-id');
-      await showItemPreview(preview, disclosure, definition);
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-grouped-stats');
+      await showItemPreview(preview, disclosure, {hash, file, id});
     } catch {
-      requested = false;
+      previewRequested = false;
       preview.replaceChildren(node('small', 'Item preview unavailable.'));
     }
-    row.hidden = !disclosure.open || !preview.childElementCount;
   });
-  return row;
+  return disclosure;
 }
 
 function renderComparison(data) {
@@ -107,25 +107,26 @@ function renderComparison(data) {
     const search = node('input');
     search.type = 'search';
     filters.append(search);
-    const [wrapper, body] = table(['Item and stat', stock, 'Archive value']);
+    const changes = node('div', undefined, 'mods-stat-groups');
     const empty = node('p', 'No matching changes.');
-    const rows = data.changes.flatMap(change => change.fields.map(([property, original, value]) => [
-      `${change.item} · ${fieldName(property)}`, original, value,
-      `${change.added ? 'New entry · ' : ''}${change.file}`,
-      {hash: data.hash, file: change.file, id: change.id, property}
-    ]));
-    const renderRows = () => {
+    const renderGroups = () => {
       const query = search.value.trim().toLowerCase();
-      const matching = rows.filter(([item, , , file]) => `${item} ${file}`.toLowerCase().includes(query));
-      fillRows(body, matching);
-      wrapper.hidden = !matching.length;
+      const matching = [];
+      for (const change of data.changes) {
+        const fields = `${change.item} ${change.id} ${change.file}`.toLowerCase().includes(query)
+          ? change.fields
+          : change.fields.filter(([property]) => `${property} ${fieldName(property)}`.toLowerCase().includes(query));
+        if (fields.length) matching.push(statChangeGroup({...change, fields}, data.hash, stock));
+      }
+      changes.replaceChildren(...matching);
+      changes.hidden = !matching.length;
       empty.hidden = Boolean(matching.length);
     };
-    search.addEventListener('input', renderRows);
-    renderRows();
+    search.addEventListener('input', renderGroups);
+    renderGroups();
     comparison.append(node('h3', 'Stat changes'));
     if (data.hasPatches) comparison.append(node('p', 'These are the values in each included patch compared with stock. Scripts and other archives can determine which values apply during a match.'));
-    comparison.append(filters, wrapper, empty);
+    comparison.append(filters, changes, empty);
   }
   const files = node('details');
   files.append(node('summary', `Archive contents (${data.files.length} files)`));

@@ -1,7 +1,7 @@
 import { Box3, Group, Mesh, MeshLambertMaterial, TextureLoader, Vector3 } from '../mapmaker/js/three.module.js';
 import { parsePie } from '../mapmaker/js/pie.js';
 import { drawSoftwareUnit } from '../mapmaker/js/softwareUnitPreview.js';
-import { appendResearchPathway } from './research-pathway.mjs?v=20261204-research-tree';
+import { appendResearchPathway } from './research-pathway.mjs?v=20261204-research-copy';
 
 const relations = {
   resultStructures: 'Unlocks', redStructures: 'Replaces',

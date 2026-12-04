@@ -70,8 +70,7 @@ function renderRoute(graph, target) {
     return route;
   }
 
-  route.append(node('p', 'Arrows point from each prerequisite to the research it unlocks.'),
-    renderTree(graph, target, targetLabel));
+  route.append(renderTree(graph, target, targetLabel));
   return route;
 }
 

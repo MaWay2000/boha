@@ -85,7 +85,7 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
     previewRequested = true;
     preview.replaceChildren(node('small', 'Loading item details…'));
     try {
-      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-stock-preview');
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-grouped-stats');
       await showItemPreview(preview, disclosure, {hash, file, id});
     } catch {
       previewRequested = false;

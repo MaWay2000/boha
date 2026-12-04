@@ -112,33 +112,17 @@ function statValue(key, value) {
   return formatter.format(value);
 }
 
-function statsGrid(stats, stockStats, stockVersion) {
-  const keys = [...new Set([...Object.keys(stats), ...Object.keys(stockStats || {})])]
-    .filter(key => Number.isFinite(stats[key]) || Number.isFinite(stockStats?.[key]));
-  if (!keys.length) return document.createDocumentFragment();
-  const table = node('table', undefined, 'mods-item-stats');
-  const header = table.createTHead().insertRow();
-  const columns = stockStats ? ['Stat', 'Archive', `Stock ${stockVersion}`] : ['Stat', 'Archive'];
-  for (const text of columns) {
-    const column = node('th', text);
-    column.scope = 'col';
-    header.append(column);
+function statsGrid(stats) {
+  const list = node('dl', undefined, 'mods-item-stats');
+  for (const [key, value] of Object.entries(stats)) {
+    if (!Number.isFinite(value)) continue;
+    list.append(node('dt', labels[key] || key), node('dd', statValue(key, value)));
   }
-  const body = table.createTBody();
-  for (const key of keys) {
-    const row = body.insertRow();
-    const label = node('th', labels[key] || key);
-    label.scope = 'row';
-    const archiveValue = Number.isFinite(stats[key]) ? statValue(key, stats[key]) : '—';
-    const stockValue = Number.isFinite(stockStats?.[key]) ? statValue(key, stockStats[key]) : '—';
-    row.append(label, node('td', archiveValue, stockStats && stats[key] !== stockStats[key] ? 'mods-new-value' : undefined));
-    if (stockStats) row.append(node('td', stockValue, 'mods-stock-value'));
-  }
-  return table;
+  return list;
 }
 
 export async function showItemPreview(container, disclosure, {hash, file, id}) {
-  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-stock-preview', import.meta.url), 'json')
+  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-item-models', import.meta.url), 'json')
     .catch(error => {
       archiveIndex = undefined;
       throw error;
@@ -164,15 +148,10 @@ export async function showItemPreview(container, disclosure, {hash, file, id}) {
         void mountModel(stage, item, disclosure);
       }
       body.append(stats);
-      if (!item.stockStats) stats.append(node('small', 'Archive-only item', 'mods-stat-baseline'));
-      stats.append(statsGrid(item.stats, item.stockStats, archive.stockVersion));
-      for (const {archive: weaponRef, stock} of item.weapons) {
-        const weapon = archive.items[weaponRef];
-        stats.append(node('h5', weapon?.name || `Stock weapon · ${stock.name}`));
-        if (weapon && stock && weapon.name !== stock.name) {
-          stats.append(node('small', `Stock weapon · ${stock.name}`, 'mods-stat-baseline'));
-        }
-        stats.append(statsGrid(weapon?.stats || {}, stock?.stats, archive.stockVersion));
+      stats.append(statsGrid(item.stats));
+      for (const weaponId of item.weapons) {
+        const weapon = archive.items[weaponId];
+        stats.append(node('h5', weapon.name), statsGrid(weapon.stats));
       }
     }
   }

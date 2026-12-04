@@ -76,7 +76,7 @@ export async function openResearchSwitchChart(playerKey, playerName) {
           </div>
         </div>
       </div>
-      <button type="button" class="research-switch-close" aria-label="Close research chart">×</button>
+      <button type="button" class="research-switch-close" aria-label="Close research chart" autofocus>×</button>
     </header><div class="research-switch-content" role="status"></div>`;
     const help = dialog.querySelector('.research-switch-help');
     const helpWrap = dialog.querySelector('.research-switch-help-wrap');
@@ -92,7 +92,7 @@ export async function openResearchSwitchChart(playerKey, playerName) {
       if (helpWrap.classList.contains('is-open')) {
         event.preventDefault();
         setHelpOpen(false);
-        help.focus();
+        dialog.querySelector('.research-switch-close').focus();
       }
     });
     dialog.addEventListener('close', () => setHelpOpen(false));

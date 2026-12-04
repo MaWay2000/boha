@@ -1,8 +1,9 @@
 .embedded-page .mods-page {
-  padding-block: clamp(28px, 3vw, 40px);
+  padding-block: clamp(12px, 1vw, 18px) clamp(28px, 3vw, 40px);
   padding-inline: clamp(12px, 3.5vw, 16px);
+  row-gap: 12px;
 }
-.mods-header { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; margin-bottom: 24px; flex-wrap: wrap; }
+.mods-header { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
 .mods-heading { display: flex; align-items: center; gap: 4px 24px; flex-wrap: wrap; min-width: 0; }
 .mods-header h1, .mods-detail h2 { margin: 0; }
 .mods-heading p { color: var(--steel); margin: 0; }

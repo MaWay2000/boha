@@ -4062,17 +4062,33 @@ main {
 }
 
 .site-app-shell .masthead-band {
+  --masthead-background:
+    linear-gradient(90deg, rgba(4, 10, 16, 0.58), rgba(8, 12, 18, 0.42) 52%, rgba(25, 12, 8, 0.5)),
+    url("assets/header-battle-banner.png") center 65% / cover no-repeat;
   margin-bottom: -16px;
   padding-bottom: 0;
   border-bottom: 0;
-  background:
-    linear-gradient(90deg, rgba(4, 10, 16, 0.58), rgba(8, 12, 18, 0.42) 52%, rgba(25, 12, 8, 0.5)),
-    url("assets/header-battle-banner.png") center 65% / cover no-repeat;
+  background: var(--masthead-background);
 }
 
 .site-app-shell .masthead-band::before,
 .site-app-shell .masthead-band::after {
   display: none;
+}
+
+.site-app-shell:has(.content-frame[data-current-tab="mods"]) .masthead-band {
+  isolation: isolate;
+  background: none;
+}
+
+.site-app-shell:has(.content-frame[data-current-tab="mods"]) .masthead-band::before {
+  display: block;
+  inset: 0;
+  height: auto;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--masthead-background);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
 }
 
 .site-app-shell .topbar {

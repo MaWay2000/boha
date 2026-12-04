@@ -54,6 +54,10 @@ def save_asset(output, data, extension):
     return name
 
 
+def preview_stats(record, kind):
+    return {field: record[field] for field in KINDS[kind] if field in record}
+
+
 def build_preview(comparison, archive, stock, output):
     mod = sources([archive])
     all_sources = mod + stock
@@ -99,16 +103,27 @@ def build_preview(comparison, archive, stock, output):
         ref = f"{prefix}{kind}/{key}"
         if ref in items:
             return ref
+        baseline = stock_defs[kind].get(key)
         parts = []
         weapons = []
         if kind == "structure":
             parts.append(part(record.get("baseModel"), "structs/", "base"))
             parts.extend(part(model, "structs/", "body" if index == 0 else "base")
                          for index, model in enumerate(record.get("structureModel", [])))
-            for slot, weapon_id in enumerate(record.get("weapons", [])):
-                weapon = definition(prefix, "weapons", weapon_id)
+            archive_slots = record.get("weapons", [])
+            stock_slots = baseline.get("weapons", []) if baseline is not None else archive_slots
+            for slot in range(max(len(archive_slots), len(stock_slots))):
+                archive_id = archive_slots[slot] if slot < len(archive_slots) else None
+                stock_id = stock_slots[slot] if slot < len(stock_slots) else None
+                weapon = definition(prefix, "weapons", archive_id)
+                stock_weapon = stock_defs["weapons"].get(stock_id)
+                if weapon or stock_weapon:
+                    weapons.append({
+                        "archive": item(prefix, "weapons", archive_id) if weapon else None,
+                        "stock": {"name": stock_weapon.get("name") or stock_id,
+                                  "stats": preview_stats(stock_weapon, "weapons")} if stock_weapon else None,
+                    })
                 if weapon:
-                    weapons.append(item(prefix, "weapons", weapon_id))
                     parts.extend(weapon_parts(weapon, slot))
         elif kind == "weapons":
             parts.extend(weapon_parts(record, 0))
@@ -117,7 +132,8 @@ def build_preview(comparison, archive, stock, output):
         elif kind == "sensor":
             parts.append(part(record.get("sensorModel"), "components/weapons/", "body"))
         items[ref] = {"name": record.get("name") or key,
-                      "stats": {field: record[field] for field in KINDS[kind] if field in record},
+                      "stats": preview_stats(record, kind),
+                      "stockStats": preview_stats(baseline, kind) if baseline is not None else None,
                       "parts": [model for model in parts if model], "weapons": weapons}
         return ref
 
@@ -144,7 +160,7 @@ def build_preview(comparison, archive, stock, output):
                         break
         if refs:
             rows.setdefault(change["file"], {})[key] = refs
-    return {"items": items, "rows": rows}
+    return {"stockVersion": comparison["stockVersion"], "items": items, "rows": rows}
 
 
 def main():

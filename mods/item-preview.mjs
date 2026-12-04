@@ -1,6 +1,7 @@
 import { Box3, Group, Mesh, MeshLambertMaterial, TextureLoader, Vector3 } from '../mapmaker/js/three.module.js';
 import { parsePie } from '../mapmaker/js/pie.js';
 import { drawSoftwareUnit } from '../mapmaker/js/softwareUnitPreview.js';
+import { appendResearchPathway } from './research-pathway.mjs?v=20261204-research-pathway';
 
 const relations = {
   resultStructures: 'Unlocks', redStructures: 'Replaces',
@@ -145,15 +146,20 @@ function statsGrid({stats, stockDifferences}) {
 }
 
 export async function showItemPreview(container, disclosure, {hash, file, id}) {
-  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-stock-differences', import.meta.url), 'json')
+  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-research-pathway', import.meta.url), 'json')
     .catch(error => {
       archiveIndex = undefined;
       throw error;
     });
   const archive = (await archiveIndex)[hash];
   const entries = Object.entries(archive?.rows[file]?.[id] || {});
+  const topicPath = archive?.researchRows?.[file]?.[id];
+  const renderPath = (target, path) => {
+    if (path) appendResearchPathway(target, archive.research[path.context], path.unlocks);
+  };
   if (!container.isConnected) return;
   container.replaceChildren();
+  if (!entries.length) renderPath(container, topicPath);
   for (const [relation, refs] of entries) {
     for (const ref of refs) {
       const item = archive.items[ref];
@@ -176,6 +182,7 @@ export async function showItemPreview(container, disclosure, {hash, file, id}) {
         const weapon = archive.items[weaponId];
         stats.append(node('h5', weapon.name), statsGrid(weapon));
       }
+      renderPath(card, (relation === 'item' && topicPath) || item.pathway);
     }
   }
 }

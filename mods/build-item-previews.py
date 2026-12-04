@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from functools import cache
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -18,6 +19,9 @@ KINDS = {
 RESEARCH_LINKS = {"resultStructures": "structure", "redStructures": "structure",
                   "resultWeapons": "weapons", "redWeapons": "weapons",
                   "resultBodies": "body", "redBodies": "body"}
+UNLOCK_FIELDS = {"structure": ("resultStructures",), "weapons": ("resultComponents", "resultWeapons"),
+                 "body": ("resultComponents", "resultBodies"), "propulsion": ("resultComponents",),
+                 "sensor": ("resultComponents",)}
 
 
 def asset(archives, path):
@@ -34,6 +38,13 @@ def sources(archives):
 
 def records(archives, path):
     return json.loads(asset(archives, path) or b"{}")
+
+
+def references(record, field):
+    values = record.get(field)
+    if not isinstance(values, list):
+        return []
+    return [value for value in values if isinstance(value, str) and value]
 
 
 def merge_patch(original, patch):
@@ -64,14 +75,45 @@ def build_preview(comparison, archive, stock, output):
     definitions = {}
     items = {}
     rows = {}
+    research_graphs = {}
+    research_rows = {}
 
-    def definition(prefix, kind, key):
+    def definition_table(prefix, kind):
         table_key = (prefix, kind)
         if table_key not in definitions:
             path = f"stats/{kind}.json"
             base = records(mod, path) or stock_defs[kind]
             definitions[table_key] = merge_patch(base, records(mod, prefix + path)) if prefix else base
-        return definitions[table_key].get(key)
+        return definitions[table_key]
+
+    def definition(prefix, kind, key):
+        return definition_table(prefix, kind).get(key)
+
+    @cache
+    def research_unlocks(prefix, kind):
+        unlocks = {}
+        for topic, record in definition_table(prefix, "research").items():
+            targets = dict.fromkeys(target for field in UNLOCK_FIELDS[kind] for target in references(record, field))
+            for target in targets:
+                unlocks.setdefault(target, []).append(topic)
+        return unlocks
+
+    def pathway(prefix, unlocks):
+        topics = definition_table(prefix, "research")
+        graph = research_graphs.setdefault(prefix, {})
+        pending = list(unlocks)
+        while pending:
+            topic = pending.pop()
+            if topic in graph:
+                continue
+            record = topics.get(topic)
+            if record is None:
+                graph[topic] = None
+                continue
+            required = list(dict.fromkeys(references(record, "requiredResearch")))
+            graph[topic] = {"name": record.get("name") or topic, "requires": required}
+            pending.extend(required)
+        return {"context": prefix, "unlocks": unlocks}
 
     def part(model, directory, role, slot=0):
         if not isinstance(model, str) or not re.fullmatch(r"[\w./-]+\.pie", model, re.I):
@@ -126,6 +168,9 @@ def build_preview(comparison, archive, stock, output):
                       "parts": [model for model in parts if model], "weapons": weapons}
         if differences:
             items[ref]["stockDifferences"] = differences
+        unlocks = research_unlocks(prefix, kind).get(key)
+        if unlocks:
+            items[ref]["pathway"] = pathway(prefix, unlocks)
         return ref
 
     for change in comparison["changes"]:
@@ -138,20 +183,22 @@ def build_preview(comparison, archive, stock, output):
             if ref:
                 refs["item"] = [ref]
         elif kind == "research":
-            research = definition(prefix, kind, key) or {}
+            topic_record = definition(prefix, kind, key) or {}
             for field, target_kind in RESEARCH_LINKS.items():
-                linked = [item(prefix, target_kind, target) for target in research.get(field, [])]
+                linked = [item(prefix, target_kind, target) for target in references(topic_record, field)]
                 if any(linked):
                     refs[field] = list(dict.fromkeys(ref for ref in linked if ref))
-            if not refs and isinstance(research.get("statID"), str):
+            if not refs and isinstance(topic_record.get("statID"), str):
                 for target_kind in KINDS:
-                    ref = item(prefix, target_kind, research["statID"])
+                    ref = item(prefix, target_kind, topic_record["statID"])
                     if ref:
                         refs["item"] = [ref]
                         break
+            if topic_record:
+                research_rows.setdefault(change["file"], {})[key] = pathway(prefix, [key])
         if refs:
             rows.setdefault(change["file"], {})[key] = refs
-    return {"items": items, "rows": rows}
+    return {"items": items, "rows": rows, "research": research_graphs, "researchRows": research_rows}
 
 
 def main():

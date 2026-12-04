@@ -46,9 +46,19 @@ function table(headers) {
 function fillRows(body, rows) {
   body.replaceChildren(...rows.map(([item, stock, mod, detail]) => {
     const row = node('tr');
-    const label = node('th', item);
+    const label = node('th');
     label.scope = 'row';
-    if (detail) label.append(node('small', detail));
+    if (detail) {
+      const info = node('details', undefined, 'mods-stat-info');
+      const heading = node('summary');
+      const toggle = node('span', undefined, 'mods-stat-toggle');
+      toggle.setAttribute('aria-hidden', 'true');
+      heading.append(toggle, node('span', item));
+      info.append(heading, node('small', detail));
+      label.append(info);
+    } else {
+      label.textContent = item;
+    }
     row.append(label, node('td', valueText(stock)), node('td', valueText(mod), 'mods-new-value'));
     return row;
   }));

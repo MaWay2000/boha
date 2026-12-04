@@ -5762,9 +5762,10 @@
       if (!entry) {
         const root = new state.THREE.Mesh(
           new state.THREE.RingGeometry(0.25, 0.55, 20),
-          new state.THREE.MeshBasicMaterial({ color: 0xffcf58, side: state.THREE.DoubleSide, depthWrite: false })
+          new state.THREE.MeshBasicMaterial({ color: 0xffcf58, side: state.THREE.DoubleSide, depthWrite: false, depthTest: false, transparent: true })
         );
         root.rotation.x = -Math.PI / 2;
+        root.renderOrder = 5;
         entry = { root };
         state.objects.set(key, entry);
         state.objectRoot.add(root);

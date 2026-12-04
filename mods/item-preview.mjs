@@ -146,7 +146,7 @@ function statsGrid({stats, stockDifferences}) {
 }
 
 export async function showItemPreview(container, disclosure, {hash, file, id}) {
-  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-research-pathway', import.meta.url), 'json')
+  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-verified-archives', import.meta.url), 'json')
     .catch(error => {
       archiveIndex = undefined;
       throw error;

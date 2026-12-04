@@ -1,4 +1,4 @@
-import catalog from './catalog.mjs?v=20261204-archive-list';
+import catalog from './catalog.mjs?v=20261204-verified-archives';
 
 const archiveList = document.getElementById('mod-selection');
 const title = document.getElementById('mod-title');
@@ -85,7 +85,7 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
     previewRequested = true;
     preview.replaceChildren(node('small', 'Loading item details…'));
     try {
-      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-research-copy');
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-verified-archives');
       await showItemPreview(preview, disclosure, {hash, file, id});
     } catch {
       previewRequested = false;

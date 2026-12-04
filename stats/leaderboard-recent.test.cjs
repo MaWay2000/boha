@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, 'live-stats.js'), 'utf8');
 
-function loadMatchModRenderer(context) {
+function loadMatchRenderers(context) {
   context.URLSearchParams = URLSearchParams;
   context.modCatalog = {'92e4e53bc6638a83c6d3c2791342230cc7993bc6d52f801e35bfab93bf3f00e6': {
     name: '2x Module Cost Mod', summary: 'Raises module prices.'
@@ -53,7 +53,7 @@ test('right panel switches between recent matches, a profile and selected-player
   });
   const banStart = source.indexOf('function isBannedAccount(');
   vm.runInContext(source.slice(banStart, source.indexOf('function filterVisibleAccounts(', banStart)), context);
-  loadMatchModRenderer(context);
+  loadMatchRenderers(context);
   vm.runInContext(source.slice(source.indexOf('function renderPlayerGames('), source.indexOf('function setPlayerGameRowExpanded(')), context);
   const player = {id: 'one', name: 'Player', mainPublicKey: 'player-key', games: []};
   context.renderPlayerGames([player]);
@@ -77,7 +77,7 @@ test('right panel switches between recent matches, a profile and selected-player
   assert.match(context.playerGamesElement.innerHTML, /stats-matchup"><div class="stats-team-inline-power">Team roster/);
   assert.match(context.playerGamesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading"><a class="stats-recent-map-name" href="#NTW">NTW<\/a><\/div>\s*<span class="stats-recent-map-duration" title="Match duration">26:00<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">2026\.11\.24<\/span>\s*<span class="stats-date-time">2:53 AM<\/span>\s*<\/span>\s*<\/td>/);
   assert.match(context.playerGamesElement.innerHTML, /stats-player-match-summary">[\s\S]*?>Won<\/span>[\s\S]*?>\+1\.65<\/span>\s*<\/div>\s*<\/td>\s*<td class="stats-matchup">/);
-  assert.match(context.playerGamesElement.innerHTML, /aria-label="Analyze match"/);
+  assert.match(context.playerGamesElement.innerHTML, /aria-label="Analyze match"[^>]*><img src="assets\/match-analysis-scan\.png"/);
   assert.doesNotMatch(context.playerGamesElement.innerHTML, /stats-player-game-detail-row/);
   assert.equal((context.playerGamesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 4);
   context.renderPlayerGames([], [player]);
@@ -108,7 +108,7 @@ function matchFixture(sidebar) {
     renderRecentMatchMap: game => game.mapName, formatDuration: value => String(value), renderMatchup: () => 'players',
     getReplayAnalyzerUrl: url => 'analyzer?replay=' + url
   });
-  loadMatchModRenderer(context);
+  loadMatchRenderers(context);
   vm.runInContext(source.slice(source.indexOf('function renderMatches('), source.indexOf('function getSuccessfulMapPlayers(')), context);
   return {context, actions};
 }
@@ -168,6 +168,7 @@ test('leaderboard recents use the supplied category, sorting, pagination and wor
   assert.doesNotMatch(context.matchesElement.innerHTML, />old/);
   assert.ok(context.matchesElement.innerHTML.indexOf('newest') < context.matchesElement.innerHTML.indexOf('middle'));
   assert.match(context.matchesElement.innerHTML, /data-replay-analyzer-url="https:\/\/source.test\/newest"/);
+  assert.match(context.matchesElement.innerHTML, /aria-label="Analyze match"[^>]*><img src="assets\/match-analysis-scan\.png"/);
   assert.match(context.matchesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading">newest<\/div>\s*<span class="stats-recent-map-duration" title="Match duration">300000<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">3<\/span>\s*<span class="stats-date-time">time<\/span>\s*<\/span>\s*<\/td>/);
   assert.doesNotMatch(context.matchesElement.innerHTML, /WaveHoster|class="stats-duration"/);
   assert.equal((context.matchesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 6);
@@ -187,6 +188,7 @@ test('the separate Recent Matches page retains its search and advanced filters',
   ]);
   assert.deepEqual(actions[0], [1, 1]);
   assert.match(context.matchesElement.innerHTML, /source.test\/one/);
+  assert.match(context.matchesElement.innerHTML, />Analyze<\/a>/);
   assert.doesNotMatch(context.matchesElement.innerHTML, /blocked|other/);
   assert.match(context.matchesElement.innerHTML, /class="stats-duration"/);
   assert.equal((context.matchesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 6);

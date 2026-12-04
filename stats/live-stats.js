@@ -816,6 +816,11 @@ function getReplayAnalyzerUrl(replayUrl) {
   return analyzerUrl.href;
 }
 
+function renderReplayAnalysisLink({ replayUrl, label, pageUrl }, compact = false) {
+  const icon = '<img src="assets/match-analysis-scan.png" width="32" height="32" alt="">';
+  return `<a class="stats-replay-link${compact ? " stats-replay-icon" : ""}" href="${escapeHtml(getReplayAnalyzerUrl(replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replayUrl)}" data-replay-source-label="${escapeHtml(label)}" data-replay-source-url="${escapeHtml(pageUrl)}"${compact ? ' aria-label="Analyze match" title="Analyze match"' : ""}>${compact ? icon : "Analyze"}</a>`;
+}
+
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, {
     year: "numeric",
@@ -2706,10 +2711,10 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
             clickablePlayerTiles: true,
             currentGameKey: gameKey
           })}</td>
-          <td>
+          <td class="stats-analysis-cell">
             ${replayUrl
-              ? `<a class="stats-replay-link" href="${escapeHtml(getReplayAnalyzerUrl(replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replayUrl)}" data-replay-source-label="${escapeHtml(replaySource.label)}" data-replay-source-url="${escapeHtml(replaySource.pageUrl)}">Analyze</a>`
-              : `<span class="stats-note">Unavailable</span>`}
+              ? renderReplayAnalysisLink(replaySource, true)
+              : `<span class="stats-note" aria-label="Replay unavailable" title="Replay unavailable">—</span>`}
             <button class="stats-player-game-toggle visually-hidden" type="button" aria-expanded="${isExpanded ? "true" : "false"}">${isExpanded ? "Close match details" : "Open match details"}</button>
           </td>
         </tr>
@@ -3649,7 +3654,7 @@ function renderMatches(gameList) {
               ? `<a class="stats-replay-link stats-recent-source" href="${escapeHtml(game.arcMatch.leaderboardUrl)}" target="_parent">Arc Mod</a>`
               : `<span class="stats-note">${escapeHtml(game.sourceLabel || "Legacy")}</span>`}</td>
           `}
-          <td><a class="stats-replay-link" href="${escapeHtml(getReplayAnalyzerUrl(replaySource.replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replaySource.replayUrl)}" data-replay-source-label="${escapeHtml(replaySource.label)}" data-replay-source-url="${escapeHtml(replaySource.pageUrl)}">Analyze</a></td>
+          <td${leaderboardRecentMatchesElement ? ' class="stats-analysis-cell"' : ""}>${renderReplayAnalysisLink(replaySource, Boolean(leaderboardRecentMatchesElement))}</td>
         </tr>
     `;
   };

@@ -76,7 +76,7 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
     if (!disclosure.open) return;
     if (!tableRendered) {
       tableRendered = true;
-      const [wrapper, body] = table(['Stat', stock, 'Archive value']);
+      const [wrapper, body] = table(['Stat', stock, 'Mod']);
       fillRows(body, fields.map(([property, original, value]) => [fieldName(property), original, value]));
       content.append(preview, wrapper, node('small', `${added ? 'New entry · ' : ''}${file}`));
       disclosure.append(content);

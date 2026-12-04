@@ -44,7 +44,12 @@
 .mods-stat-toggle::before { content: "+"; }
 .mods-stat-info[open] .mods-stat-toggle::before { content: "−"; }
 .mods-stat-info > small { margin-inline-start: 27px; }
-.mods-item-preview:not(:empty) { display: grid; gap: 8px; margin: 8px 0 0 27px; }
+.mods-item-preview:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  margin: 8px 0 0 27px;
+}
 .mods-item-card { padding: 9px; border: 1px solid #264756; border-radius: 5px; background: #0c202a; }
 .mods-item-card h4, .mods-item-card h5 { margin: 0 0 6px; color: #a1edff; }
 .mods-item-card h5 { margin-top: 9px; font-size: .85rem; }

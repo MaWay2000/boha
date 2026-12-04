@@ -11,7 +11,21 @@ function loadMatchModRenderer(context) {
     name: '2x Module Cost Mod', summary: 'Raises module prices.'
   }};
   vm.runInContext(source.slice(source.indexOf('function renderMatchMod('), source.indexOf('function getMatchTeamPowerDifference(')), context);
+  vm.runInContext(source.slice(source.indexOf('function renderReplayAnalysisLink('), source.indexOf('function formatDate(')), context);
 }
+
+test('map links supply the full name to the styled tooltip and keep the match filter target', () => {
+  const context = vm.createContext({
+    escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'),
+    getMapMatchesUrl: name => `index.html?matchesMap=${encodeURIComponent(name)}`,
+  });
+  vm.runInContext(source.slice(source.indexOf('function renderMapFilterLink('), source.indexOf('function renderMapProfileLinks(')), context);
+  const link = context.renderMapFilterLink('Mero "Oval" & Trap', 'Mero…', 'stats-recent-map-name');
+  assert.match(link, /data-map-tooltip="Mero &quot;Oval&quot; &amp; Trap"/);
+  assert.match(link, /href="index\.html\?matchesMap=Mero%20%22Oval%22%20%26%20Trap"/);
+  assert.doesNotMatch(link, /\stitle=/);
+  assert.match(link, />Mero…<\/a>/);
+});
 
 test('right panel switches between recent matches, a profile and selected-player no-data state', () => {
   const heading = {textContent: ''};
@@ -63,7 +77,7 @@ test('right panel switches between recent matches, a profile and selected-player
   assert.match(context.playerGamesElement.innerHTML, /stats-matchup"><div class="stats-team-inline-power">Team roster/);
   assert.match(context.playerGamesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading"><a class="stats-recent-map-name" href="#NTW">NTW<\/a><\/div>\s*<span class="stats-recent-map-duration" title="Match duration">26:00<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">2026\.11\.24<\/span>\s*<span class="stats-date-time">2:53 AM<\/span>\s*<\/span>\s*<\/td>/);
   assert.match(context.playerGamesElement.innerHTML, /stats-player-match-summary">[\s\S]*?>Won<\/span>[\s\S]*?>\+1\.65<\/span>\s*<\/div>\s*<\/td>\s*<td class="stats-matchup">/);
-  assert.match(context.playerGamesElement.innerHTML, />Analyze</);
+  assert.match(context.playerGamesElement.innerHTML, /aria-label="Analyze match"/);
   assert.doesNotMatch(context.playerGamesElement.innerHTML, /stats-player-game-detail-row/);
   assert.equal((context.playerGamesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 4);
   context.renderPlayerGames([], [player]);

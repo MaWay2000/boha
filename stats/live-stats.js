@@ -1821,7 +1821,7 @@ function getMapMatchesUrl(mapName) {
 function renderMapFilterLink(mapName, label = mapName, className = "") {
   const linkClass = ["stats-map-filter-link", className].filter(Boolean).join(" ");
   const fullName = escapeHtml(mapName);
-  return `<a class="${linkClass}" href="${escapeHtml(getMapMatchesUrl(mapName))}" target="_parent" title="${fullName}" aria-label="Show recent matches on ${fullName}">${escapeHtml(label)}</a>`;
+  return `<a class="${linkClass}" href="${escapeHtml(getMapMatchesUrl(mapName))}" target="_parent" data-map-tooltip="${fullName}" aria-label="Show recent matches on ${fullName}">${escapeHtml(label)}</a>`;
 }
 
 function renderMapProfileLinks(items, emptyLabel) {
@@ -4130,7 +4130,7 @@ function setupPlayerStatsTooltip() {
   document.body.append(tooltip);
 
   const medalSelector = ".stats-rank-medal-trigger";
-  const selector = `[data-player-stats], ${medalSelector}`;
+  const selector = `[data-player-stats], [data-map-tooltip], ${medalSelector}`;
   let active = null;
   let pinnedMedal = null;
   const hide = () => {
@@ -4142,13 +4142,17 @@ function setupPlayerStatsTooltip() {
   const show = (chip) => {
     active = chip;
     const medalHeading = chip.dataset.rankMedal;
+    const mapName = chip.dataset.mapTooltip;
     tooltip.classList.toggle("is-rank-medal-tip", Boolean(medalHeading));
+    tooltip.classList.toggle("is-map-tip", mapName !== undefined);
     if (medalHeading) {
       const heading = document.createElement("strong");
       heading.textContent = medalHeading;
       const mode = document.createElement("div");
       mode.textContent = chip.dataset.medalLeaderboard;
       tooltip.replaceChildren(heading, mode);
+    } else if (mapName !== undefined) {
+      tooltip.textContent = mapName;
     } else {
       tooltip.replaceChildren(...JSON.parse(chip.dataset.playerStats).map(([name, text, color]) => {
         const row = document.createElement("div");
@@ -4203,10 +4207,11 @@ function setupPlayerStatsTooltip() {
     pinnedMedal = medal;
     show(medal);
   });
-  if (ranksElement) {
-    new MutationObserver(() => {
-      if (active && !active.isConnected) hide();
-    }).observe(ranksElement, { childList: true });
+  const tableObserver = new MutationObserver(() => {
+    if (active && !active.isConnected) hide();
+  });
+  for (const tableBody of [ranksElement, matchesElement, playerGamesElement]) {
+    if (tableBody) tableObserver.observe(tableBody, { childList: true });
   }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hide();

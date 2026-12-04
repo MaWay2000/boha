@@ -2238,7 +2238,7 @@ main {
   color: var(--player-stat-color, inherit);
 }
 
-.stats-player-stat-tooltip.is-rank-medal-tip {
+.stats-player-stat-tooltip:is(.is-rank-medal-tip, .is-map-tip) {
   max-width: min(280px, calc(100vw - 16px));
   padding: 10px 12px;
   border-color: #377c91;

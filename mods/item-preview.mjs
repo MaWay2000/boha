@@ -112,17 +112,23 @@ function statValue(key, value) {
   return formatter.format(value);
 }
 
-function statsGrid(stats) {
+function statsGrid({stats, stockDifferences}) {
   const list = node('dl', undefined, 'mods-item-stats');
   for (const [key, value] of Object.entries(stats)) {
     if (!Number.isFinite(value)) continue;
-    list.append(node('dt', labels[key] || key), node('dd', statValue(key, value)));
+    const displayed = node('dd');
+    const stock = stockDifferences?.[key];
+    if (Number.isFinite(stock) && stock !== value) {
+      displayed.append(node('span', `Stock ${statValue(key, stock)} →`, 'mods-stock-stat'), ' ');
+    }
+    displayed.append(statValue(key, value));
+    list.append(node('dt', labels[key] || key), displayed);
   }
   return list;
 }
 
 export async function showItemPreview(container, disclosure, {hash, file, id}) {
-  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-item-models', import.meta.url), 'json')
+  archiveIndex ??= load(new URL('./item-previews.json?v=20261204-stock-differences', import.meta.url), 'json')
     .catch(error => {
       archiveIndex = undefined;
       throw error;
@@ -148,10 +154,10 @@ export async function showItemPreview(container, disclosure, {hash, file, id}) {
         void mountModel(stage, item, disclosure);
       }
       body.append(stats);
-      stats.append(statsGrid(item.stats));
+      stats.append(statsGrid(item));
       for (const weaponId of item.weapons) {
         const weapon = archive.items[weaponId];
-        stats.append(node('h5', weapon.name), statsGrid(weapon.stats));
+        stats.append(node('h5', weapon.name), statsGrid(weapon));
       }
     }
   }

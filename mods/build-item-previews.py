@@ -116,9 +116,16 @@ def build_preview(comparison, archive, stock, output):
             parts.append(part(record.get("model"), "components/bodies/", "body"))
         elif kind == "sensor":
             parts.append(part(record.get("sensorModel"), "components/weapons/", "body"))
-        items[ref] = {"name": record.get("name") or key,
-                      "stats": {field: record[field] for field in KINDS[kind] if field in record},
+        stats = {field: record[field] for field in KINDS[kind] if field in record}
+        baseline = stock_defs[kind].get(key, {})
+        differences = {field: baseline[field] for field, value in stats.items()
+                       if type(value) in (int, float)
+                       and type(baseline.get(field)) in (int, float)
+                       and baseline[field] != value}
+        items[ref] = {"name": record.get("name") or key, "stats": stats,
                       "parts": [model for model in parts if model], "weapons": weapons}
+        if differences:
+            items[ref]["stockDifferences"] = differences
         return ref
 
     for change in comparison["changes"]:

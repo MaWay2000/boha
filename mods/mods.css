@@ -65,6 +65,7 @@
 .mods-item-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; margin: 0; font-size: .8rem; }
 .mods-item-stats dt { color: var(--steel); }
 .mods-item-stats dd { margin: 0; text-align: right; }
+.mods-stock-stat { display: inline-block; margin-inline-end: 4px; color: var(--steel); }
 .mods-model-stage { flex: 1 1 140px; min-width: 0; max-width: 220px; color: var(--steel); font-size: .8rem; }
 .mods-model-canvas { display: block; width: min(100%, 240px); aspect-ratio: 4 / 3; background: #081822; border-radius: 4px; }
 .mods-model-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }

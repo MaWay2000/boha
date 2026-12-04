@@ -155,7 +155,7 @@ function identityDetails(player) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = className + ' stats-copy-chip';
-    button.title = 'Click to copy';
+    button.dataset.textTooltip = 'Click to copy';
     button.setAttribute('aria-label', label);
     button.addEventListener('click', async () => {
       try {
@@ -376,7 +376,10 @@ function render() {
       const outcome = wave?.result || departure?.result || participantResult(game, participant);
       const result = wave?.label || departure?.label || (participant.resultReason === 'departure' ? 'Left game (loss)' : ({winner: 'Win', loser: 'Lost', contender: 'Draw'})[outcome]) || 'Result unavailable';
       const resultCell = cell(row, result, 'wave-result-' + outcome);
-      if (departure) resultCell.title = departure.title;
+      if (departure) {
+        resultCell.dataset.textTooltip = departure.title;
+        resultCell.tabIndex = 0;
+      }
       cell(row, participant.score === null ? '—' : number(participant.score));
     } else cell(row, game.players.join(', ') || 'No human player recorded');
     const seconds = Math.floor(game.durationMilliseconds / 1000);
@@ -387,7 +390,10 @@ function render() {
       for (const result of matchResults(game)) {
         const label = document.createElement('span');
         label.className = 'wave-match-result wave-result-' + result.result;
-        if (result.title) label.title = result.title;
+        if (result.title) {
+          label.dataset.textTooltip = result.title;
+          label.tabIndex = 0;
+        }
         label.textContent = result.label;
         results.append(label);
       }
@@ -419,7 +425,8 @@ function render() {
   visibleMatches = Math.min(totalMatches, matchLimit);
   updateMoreButton('waveMore', totalMatches - visibleMatches, 'games');
   $('waveUpdated').textContent = updatedLabel(data.generatedAt);
-  $('waveUpdated').title = new Date(data.generatedAt).toLocaleString();
+  $('waveUpdated').dataset.textTooltip = new Date(data.generatedAt).toLocaleString();
+  $('waveUpdated').tabIndex = 0;
   scheduleMatchFit();
 }
 

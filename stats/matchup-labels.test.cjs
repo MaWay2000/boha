@@ -39,7 +39,7 @@ test('1v1 matchup layouts keep personal percentages and hide duplicate team-powe
   const map = context.renderRecentMatchMap(game);
   assert.match(map, /RO_1v1Full<\/a><span class="stats-mega-win-star"[^>]*aria-label="Mega win"[^>]*>&#9733;<\/span>/);
   const compact = context.renderCompactMatchCell(game);
-  assert.match(compact, /RO_1v1Full<\/a><\/div>\s*<span class="stats-recent-map-duration" title="Match duration">33:09<span class="stats-mega-win-star"/);
+  assert.match(compact, /RO_1v1Full<\/a><\/div>\s*<span class="stats-recent-map-duration" tabindex="0" data-text-tooltip="Match duration">33:09<span class="stats-mega-win-star"/);
   assert.equal((map.match(/class="stats-mega-win-star"/g) || []).length, 1);
   assert.doesNotMatch(context.renderRecentMatchMap({...game, teams: [team(1, 60, 'winner'), team(1, 40, 'loser')]}), /stats-mega-win-star/);
   for (const variant of ['chips','tiles','inline-power']) {

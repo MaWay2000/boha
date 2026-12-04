@@ -15,7 +15,7 @@
     rel="stylesheet"
   >
   <link rel="icon" href="assets/warzone2100-gamehub-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=20261204-power-bar-heights">
+  <link rel="stylesheet" href="styles.css?v=20261204-styled-tooltips">
   <style>
     #statsRanks .stats-player-label {
       color: #f1f6fc;
@@ -1060,14 +1060,14 @@
   <script type="importmap">
     {
       "imports": {
-        "./stats/published-loader.mjs?v=20261121-host-sync-1": "./stats/combined-game-filters.mjs?v=20261125-multi-select-1",
-        "./stats/personal-ratings.mjs?v=20261113-lazy-performance-1": "./stats/combined-game-filters.mjs?v=20261125-multi-select-1"
+        "./stats/published-loader.mjs?v=20261121-host-sync-1": "./stats/combined-game-filters.mjs?v=20261204-styled-tooltips",
+        "./stats/personal-ratings.mjs?v=20261204-styled-tooltips": "./stats/combined-game-filters.mjs?v=20261204-styled-tooltips"
       }
     }
   </script>
-  <script type="module" src="stats/live-stats.js?v=20261204-map-duration-star"></script>
+  <script src="stats/text-tooltips.js?v=20261204-styled-tooltips"></script>
+  <script type="module" src="stats/live-stats.js?v=20261204-styled-tooltips"></script>
   <script type="module" src="stats/team-power-tooltip.mjs"></script>
   <script type="module" src="stats/player-rank-menu.js?v=20261125-multi-select-1"></script>
-  <script type="module" src="stats/match-map-star.js?v=20261125-mega-win-tooltip-1"></script>
 </body>
 </html>

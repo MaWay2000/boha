@@ -2238,7 +2238,7 @@ main {
   color: var(--player-stat-color, inherit);
 }
 
-.stats-player-stat-tooltip:is(.is-rank-medal-tip, .is-map-tip) {
+.stats-player-stat-tooltip:is(.is-rank-medal-tip, .is-map-tip, .stats-text-tooltip) {
   max-width: min(280px, calc(100vw - 16px));
   padding: 10px 12px;
   border-color: #377c91;
@@ -2247,6 +2247,14 @@ main {
   color: #cce7f1;
   font: 500 12px/1.5 "Oxanium", sans-serif;
   overflow-wrap: anywhere;
+}
+
+.stats-text-tooltip {
+  z-index: 1000;
+  width: max-content;
+  border: 1px solid #377c91;
+  box-shadow: 0 5px 16px #0008;
+  pointer-events: none;
 }
 
 .stats-player-stat-tooltip.is-rank-medal-tip > strong {

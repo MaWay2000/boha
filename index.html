@@ -170,7 +170,7 @@
 
     <div class="masthead-band">
       <header class="topbar">
-        <a class="brand" href="leaderboards.html?v=20261204-map-tooltip" target="contentFrame" data-tab="leaderboards" aria-label="Warzone 2100 Game Hub">
+        <a class="brand" href="leaderboards.html?v=20261204-styled-tooltips" target="contentFrame" data-tab="leaderboards" aria-label="Warzone 2100 Game Hub">
           <img src="assets/warzone2100-gamehub-logo.png" alt="Warzone 2100 logo">
         </a>
 
@@ -182,11 +182,11 @@
             <button class="site-news-button" id="siteNewsButton" type="button" aria-haspopup="dialog" aria-controls="siteNewsDialog" aria-expanded="false">News</button>
           </span>
           <span class="topnav-row topnav-primary">
-            <a href="leaderboards.html?v=20261204-map-tooltip" target="contentFrame" data-tab="leaderboards" aria-current="page">Leaderboards</a>
-            <a href="recent-matches.html?v=20261204-map-tooltip" target="contentFrame" data-tab="recent-matches">Recent Matches</a>
-            <a href="compare.html" target="contentFrame" data-tab="compare">Compare Players</a>
+            <a href="leaderboards.html?v=20261204-styled-tooltips" target="contentFrame" data-tab="leaderboards" aria-current="page">Leaderboards</a>
+            <a href="recent-matches.html?v=20261204-styled-tooltips" target="contentFrame" data-tab="recent-matches">Recent Matches</a>
+            <a href="compare.html?v=20261204-styled-tooltips" target="contentFrame" data-tab="compare">Compare Players</a>
             <a href="replay-analyzer.html?v=20261204-award-tooltips-1" target="contentFrame" data-tab="replay-analyzer">Replay Analyzer</a>
-            <a class="arc-mod-link" href="wavehoster.html?v=20261124-arc-live-1" target="contentFrame" data-tab="wavehoster"><span>Arc Mod</span></a>
+            <a class="arc-mod-link" href="wavehoster.html?v=20261204-styled-tooltips" target="contentFrame" data-tab="wavehoster"><span>Arc Mod</span></a>
           </span>
         </nav>
 
@@ -258,7 +258,7 @@
         id="contentFrame"
         name="contentFrame"
         title="Warzone 2100 content"
-        src="leaderboards.html?v=20261204-map-tooltip"
+        src="leaderboards.html?v=20261204-styled-tooltips"
         loading="eager"
       ></iframe>
     </main>
@@ -812,11 +812,13 @@
           modalActions.className = "replay-analyzer-modal-actions";
 
           const downloadButton = frameDocument.createElement("button");
-          downloadButton.className = "replay-analyzer-modal-download";
+          downloadButton.className = "replay-analyzer-modal-download replay-fixed-tooltip";
           downloadButton.type = "button";
           downloadButton.textContent = "Download replay";
           downloadButton.addEventListener("click", async () => {
             const replayUrlToDownload = pendingReplayUrl;
+            delete downloadButton.dataset.tooltip;
+            downloadButton.removeAttribute("aria-description");
             downloadButton.disabled = true;
             downloadButton.textContent = "Downloading";
 
@@ -835,7 +837,9 @@
               downloadButton.textContent = "Downloaded";
             } catch (error) {
               downloadButton.textContent = "Retry";
-              downloadButton.title = error.message;
+              const description = error?.message || "Replay download failed.";
+              downloadButton.dataset.tooltip = description;
+              downloadButton.setAttribute("aria-description", description);
             } finally {
               downloadButton.disabled = false;
             }

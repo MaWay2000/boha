@@ -78,7 +78,7 @@ test('right panel switches between recent matches, a profile and selected-player
   assert.equal(context.matchupOptions.highlightedAccountKey, 'one');
   assert.equal(context.matchupOptions.clickablePlayerTiles, true);
   assert.match(context.playerGamesElement.innerHTML, /stats-matchup"><div class="stats-team-inline-power">Team roster/);
-  assert.match(context.playerGamesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading"><a class="stats-recent-map-name" href="#NTW">NTW<\/a><\/div>\s*<span class="stats-recent-map-duration" title="Match duration">26:00<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">2026\.11\.24<\/span>\s*<span class="stats-date-time">2:53 AM<\/span>\s*<\/span>\s*<\/td>/);
+  assert.match(context.playerGamesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading"><a class="stats-recent-map-name" href="#NTW">NTW<\/a><\/div>\s*<span class="stats-recent-map-duration" tabindex="0" data-text-tooltip="Match duration">26:00<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">2026\.11\.24<\/span>\s*<span class="stats-date-time">2:53 AM<\/span>\s*<\/span>\s*<\/td>/);
   assert.match(context.playerGamesElement.innerHTML, /stats-player-match-summary">[\s\S]*?>Won<\/span>[\s\S]*?>\+1\.65<\/span>\s*<\/div>\s*<\/td>\s*<td class="stats-matchup">/);
   assert.match(context.playerGamesElement.innerHTML, /aria-label="Analyze match"[^>]*><img src="assets\/match-analysis-scan\.png"/);
   assert.doesNotMatch(context.playerGamesElement.innerHTML, /stats-player-game-detail-row/);
@@ -173,7 +173,7 @@ test('leaderboard recents use the supplied category, sorting, pagination and wor
   assert.ok(context.matchesElement.innerHTML.indexOf('newest') < context.matchesElement.innerHTML.indexOf('middle'));
   assert.match(context.matchesElement.innerHTML, /data-replay-analyzer-url="https:\/\/source.test\/newest"/);
   assert.match(context.matchesElement.innerHTML, /aria-label="Analyze match"[^>]*><img src="assets\/match-analysis-scan\.png"/);
-  assert.match(context.matchesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading">newest<\/div>\s*<span class="stats-recent-map-duration" title="Match duration">300000<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">3<\/span>\s*<span class="stats-date-time">time<\/span>\s*<\/span>\s*<\/td>/);
+  assert.match(context.matchesElement.innerHTML, /<td class="stats-recent-match-meta">\s*<div class="stats-recent-map-heading">newest<\/div>\s*<span class="stats-recent-map-duration" tabindex="0" data-text-tooltip="Match duration">300000<\/span>\s*<span class="stats-recent-match-date">\s*<span class="stats-date-day">3<\/span>\s*<span class="stats-date-time">time<\/span>\s*<\/span>\s*<\/td>/);
   assert.doesNotMatch(context.matchesElement.innerHTML, /WaveHoster|class="stats-duration"/);
   assert.equal((context.matchesElement.innerHTML.match(/<td(?:\s|>)/g) || []).length, 6);
   const previous = context.matchesElement.innerHTML;

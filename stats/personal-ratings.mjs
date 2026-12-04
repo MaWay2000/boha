@@ -273,7 +273,7 @@ export function mountPersonalRatings(host, onChange, storage, prepareSettings) {
   settingsButton.className = "rating-settings-button";
   settingsButton.setAttribute("aria-label", "Personal rating settings");
   settingsButton.setAttribute("aria-haspopup", "dialog");
-  settingsButton.title = "Personal rating settings";
+  settingsButton.dataset.textTooltip = "Personal rating settings";
   settingsButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-.6 2.2-2 .9L4.3 5.5 2.5 8.6 4 10.3v2.3l-1.5 1.8 1.8 3.1 2.1-.6 2 .9L9 20h3.6l.6-2.2 2-.9 2.1.6 1.8-3.1-1.5-1.8v-2.3l1.5-1.7-1.8-3.1-2.1.6-2-.9L12.6 3Z" transform="translate(1.2 .5)"/><circle cx="12" cy="12" r="3"/></svg>';
   function placeButton(summary = host.querySelector(".stats-summary"), status = host.querySelector("#resultsStatus")) {
     if (status?.parentNode === summary) summary.insertBefore(settingsButton, status);

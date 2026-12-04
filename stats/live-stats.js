@@ -2,7 +2,7 @@ import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261113-low-fps-1";
-import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261113-lazy-performance-1";
+import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261204-styled-tooltips";
 import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261120-stock-routing-1';
 import modCatalog from '../mods/catalog.mjs?v=20261203-match-mods-1';
 
@@ -818,7 +818,7 @@ function getReplayAnalyzerUrl(replayUrl) {
 
 function renderReplayAnalysisLink({ replayUrl, label, pageUrl }, compact = false) {
   const icon = '<img src="assets/match-analysis-scan.png" width="32" height="32" alt="">';
-  return `<a class="stats-replay-link${compact ? " stats-replay-icon" : ""}" href="${escapeHtml(getReplayAnalyzerUrl(replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replayUrl)}" data-replay-source-label="${escapeHtml(label)}" data-replay-source-url="${escapeHtml(pageUrl)}"${compact ? ' aria-label="Analyze match" title="Analyze match"' : ""}>${compact ? icon : "Analyze"}</a>`;
+  return `<a class="stats-replay-link${compact ? " stats-replay-icon" : ""}" href="${escapeHtml(getReplayAnalyzerUrl(replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replayUrl)}" data-replay-source-label="${escapeHtml(label)}" data-replay-source-url="${escapeHtml(pageUrl)}"${compact ? ' aria-label="Analyze match" data-text-tooltip="Analyze match"' : ""}>${compact ? icon : "Analyze"}</a>`;
 }
 
 function formatDate(value) {
@@ -1863,7 +1863,7 @@ function renderComparisonForm(account, limit = 8) {
   }
 
   return `<span class="stats-comparison-form">${outcomes.map((outcome) => (
-    `<i class="${outcome.className}" title="${escapeHtml(outcome.label)}">${escapeHtml(outcome.label.charAt(0))}</i>`
+    `<i class="${outcome.className}" tabindex="0" data-text-tooltip="${escapeHtml(outcome.label)}">${escapeHtml(outcome.label.charAt(0))}</i>`
   )).join("")}</span>`;
 }
 
@@ -2220,9 +2220,9 @@ function renderPlayerProfile(account) {
       <article><span>Current ELO</span><strong>${account.discounted ? "Provisional" : account.elo.toFixed(2)}</strong></article>
       <article><span>Best ELO</span><strong>${peakElo == null ? "--" : peakElo.toFixed(2)}</strong></article>
       <article><span>Win / loss</span><strong>${formatRecordPercentage(displayStats.wins, gameCount)} / ${formatRecordPercentage(displayStats.losses, gameCount)}</strong></article>
-      <article title="${averageResearch ? `Average research-lab activity across ${averageResearch.games} recorded ${averageResearch.games === 1 ? "game" : "games"}.` : "No recorded research telemetry."}"><span>Avg research</span><strong>${averageResearch ? `${averageResearch.average.toFixed(2)}%` : "--"}</strong></article>
+      <article tabindex="0" data-text-tooltip="${averageResearch ? `Average research-lab activity across ${averageResearch.games} recorded ${averageResearch.games === 1 ? "game" : "games"}.` : "No recorded research telemetry."}"><span>Avg research</span><strong>${averageResearch ? `${averageResearch.average.toFixed(2)}%` : "--"}</strong></article>
       <article><span>Win streak</span><strong>${currentWinStreak} ${currentWinStreak === 1 ? "win" : "wins"}</strong></article>
-      <article class="stats-profile-form"><span>Recent form</span><strong>${recentOutcomes.map((outcome) => `<i class="${outcome.className}" title="${escapeHtml(outcome.label)}">${escapeHtml(outcome.label.charAt(0))}</i>`).join("") || "--"}</strong></article>
+      <article class="stats-profile-form"><span>Recent form</span><strong>${recentOutcomes.map((outcome) => `<i class="${outcome.className}" tabindex="0" data-text-tooltip="${escapeHtml(outcome.label)}">${escapeHtml(outcome.label.charAt(0))}</i>`).join("") || "--"}</strong></article>
     </div>
     <div class="stats-profile-details">
       <article class="stats-profile-history">
@@ -2291,7 +2291,7 @@ function getUpsetWinningTeams(teams) {
 
 function renderMegaWinStar(game) {
   if (game.arcMatch || !getUpsetWinningTeams(getMatchTeamStrengths(game)).length) return "";
-  return '<span class="stats-mega-win-star" role="img" title="Mega win: the lower-powered team won." aria-label="Mega win">&#9733;</span>';
+  return '<span class="stats-mega-win-star" role="img" tabindex="0" data-text-tooltip="Mega win: the lower-powered team won." aria-label="Mega win">&#9733;</span>';
 }
 
 function renderRecentMatchMap(game) {
@@ -2318,7 +2318,7 @@ function renderMatchMod(mods) {
 function renderCompactMatchCell(game) {
   return `<td class="stats-recent-match-meta">
     <div class="stats-recent-map-heading">${renderMapFilterLink(game.mapName, game.mapName, "stats-recent-map-name")}${renderMatchMod(game.mods)}</div>
-    <span class="stats-recent-map-duration" title="Match duration">${escapeHtml(formatDuration(game.duration))}${renderMegaWinStar(game)}</span>
+    <span class="stats-recent-map-duration" tabindex="0" data-text-tooltip="Match duration">${escapeHtml(formatDuration(game.duration))}${renderMegaWinStar(game)}</span>
     <span class="stats-recent-match-date">
       <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
       <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
@@ -2461,7 +2461,7 @@ function renderRankMedal(leaderboard, rank, interactive = false) {
   if (!medal) return "";
   const label = escapeHtml(`${leaderboard} · #${rank} · ${medal} medal`);
   const image = `<img class="stats-rank-medal" src="assets/medals/${medal}.svg" width="16" height="20"
-    alt="${interactive ? "" : label}"${interactive ? "" : ` title="${label}"`}>`;
+    alt="${interactive ? "" : label}"${interactive ? "" : ` data-text-tooltip="${label}"`}>`;
   if (!interactive) return image;
   const place = ["1st", "2nd", "3rd"][rank - 1];
   const heading = `${place} place · ${medal[0].toUpperCase()}${medal.slice(1)}`;
@@ -2705,7 +2705,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
             <div class="stats-player-match-summary">
               <span class="stats-tag stats-player-game-result ${outcome.className}">${escapeHtml(outcome.label)}</span>
               ${hasEloDelta
-                ? `<span class="stats-player-game-elo-change ${eloDelta >= 0 ? "is-positive" : "is-negative"}" title="Match Elo change">${escapeHtml(eloDeltaLabel)}</span>`
+                ? `<span class="stats-player-game-elo-change ${eloDelta >= 0 ? "is-positive" : "is-negative"}" tabindex="0" data-text-tooltip="Match Elo change">${escapeHtml(eloDeltaLabel)}</span>`
                 : ""}
             </div>
           </td>
@@ -2719,7 +2719,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
           <td class="stats-analysis-cell">
             ${replayUrl
               ? renderReplayAnalysisLink(replaySource, true)
-              : `<span class="stats-note" aria-label="Replay unavailable" title="Replay unavailable">—</span>`}
+              : `<span class="stats-note" tabindex="0" aria-label="Replay unavailable" data-text-tooltip="Replay unavailable">—</span>`}
             <button class="stats-player-game-toggle visually-hidden" type="button" aria-expanded="${isExpanded ? "true" : "false"}">${isExpanded ? "Close match details" : "Open match details"}</button>
           </td>
         </tr>
@@ -2912,7 +2912,7 @@ function renderMatchup(game, options = {}) {
   const teamStrengths = entries.map(({ strength }) => strength);
   const upsetWinners = showTeamStrength && variant !== "inline-power" ? getUpsetWinningTeams(entries) : [];
   const renderUpsetBadge = (team) => upsetWinners.includes(team)
-    ? '<span class="stats-upset-victory" title="Mega win: the lower-powered team won." aria-label="Mega win">&#9733; Mega win!</span>'
+    ? '<span class="stats-upset-victory" tabindex="0" data-text-tooltip="Mega win: the lower-powered team won." aria-label="Mega win">&#9733; Mega win!</span>'
     : "";
 
   const renderPlayerLabel = (player, descriptionAttr = "") => {
@@ -3058,14 +3058,16 @@ function renderStatusText() {
 
   if (!lastStatsUpdateAt) {
     lastUpdatedElement.textContent = "Unavailable";
-    lastUpdatedElement.removeAttribute("title");
+    lastUpdatedElement.removeAttribute("data-text-tooltip");
+    lastUpdatedElement.removeAttribute("tabindex");
     return;
   }
 
   const absoluteLabel = `Last update: ${formatDate(lastStatsUpdateAt)}`;
   const relativeLabel = formatRelativeTime(lastStatsUpdateAt);
   lastUpdatedElement.textContent = relativeLabel.replace(/^Updated\s+/i, "");
-  lastUpdatedElement.title = `${absoluteLabel} (${relativeLabel})`;
+  lastUpdatedElement.dataset.textTooltip = `${absoluteLabel} (${relativeLabel})`;
+  lastUpdatedElement.tabIndex = 0;
 }
 
 function updateStatusText(results) {

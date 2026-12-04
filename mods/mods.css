@@ -44,6 +44,17 @@
 .mods-stat-toggle::before { content: "+"; }
 .mods-stat-info[open] .mods-stat-toggle::before { content: "−"; }
 .mods-stat-info > small { margin-inline-start: 27px; }
+.mods-item-preview:not(:empty) { display: grid; gap: 8px; margin: 8px 0 0 27px; }
+.mods-item-card { padding: 9px; border: 1px solid #264756; border-radius: 5px; background: #0c202a; }
+.mods-item-card h4, .mods-item-card h5 { margin: 0 0 6px; color: #a1edff; }
+.mods-item-card h5 { margin-top: 9px; font-size: .85rem; }
+.mods-item-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; margin: 0; font-size: .8rem; }
+.mods-item-stats dt { color: var(--steel); }
+.mods-item-stats dd { margin: 0; text-align: right; }
+.mods-model-stage { margin-bottom: 8px; color: var(--steel); font-size: .8rem; }
+.mods-model-canvas { display: block; width: min(100%, 240px); aspect-ratio: 4 / 3; background: #081822; border-radius: 4px; }
+.mods-model-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.mods-model-controls button { border: 1px solid #315564; border-radius: 4px; color: #a1edff; background: #081822; cursor: pointer; font: inherit; }
 .mods-detail code { display: block; margin-top: 8px; }
 .mods-files { margin: 8px 0; max-height: 270px; overflow: auto; }
 @media (max-width: 700px) { .mods-layout { grid-template-columns: minmax(0, 1fr); } }

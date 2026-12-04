@@ -11,6 +11,7 @@ const hashPattern = /^[a-f0-9]{64}$/;
 const recorded = [...new Set((params.get('mod') || '').toLowerCase().split(',').filter(hash => hashPattern.test(hash)))];
 const legacyName = params.get('name')?.trim();
 const fieldLabels = { buildPower: 'Build cost (power)', buildPoints: 'Build points', hitpoints: 'Hit points',
+  redStructures: 'Replaced structures', resultStructures: 'Unlocked structures',
   requiredResearch: 'Required research', researchPower: 'Research cost (power)', researchPoints: 'Research points' };
 const fieldName = key => fieldLabels[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2');
 let currentRequest;
@@ -44,7 +45,7 @@ function table(headers) {
 }
 
 function fillRows(body, rows) {
-  body.replaceChildren(...rows.map(([item, stock, mod, detail]) => {
+  body.replaceChildren(...rows.map(([item, stock, mod, detail, definition]) => {
     const row = node('tr');
     const label = node('th');
     label.scope = 'row';
@@ -54,7 +55,20 @@ function fillRows(body, rows) {
       const toggle = node('span', undefined, 'mods-stat-toggle');
       toggle.setAttribute('aria-hidden', 'true');
       heading.append(toggle, node('span', item));
-      info.append(heading, node('small', detail));
+      const preview = node('div', undefined, 'mods-item-preview');
+      info.append(heading, preview, node('small', detail));
+      info.addEventListener('toggle', async () => {
+        if (!info.open || !definition || preview.dataset.loaded) return;
+        preview.dataset.loaded = 'true';
+        preview.replaceChildren();
+        try {
+          const {showItemPreview} = await import('./item-preview.mjs?v=20261204-item-models');
+          await showItemPreview(preview, info, definition);
+        } catch {
+          delete preview.dataset.loaded;
+          preview.replaceChildren(node('small', 'Item preview unavailable.'));
+        }
+      });
       label.append(info);
     } else {
       label.textContent = item;
@@ -80,7 +94,8 @@ function renderComparison(data) {
     const empty = node('p', 'No matching changes.');
     const rows = data.changes.flatMap(change => change.fields.map(([property, original, value]) => [
       `${change.item} · ${fieldName(property)}`, original, value,
-      `${change.added ? 'New entry · ' : ''}${change.file}`
+      `${change.added ? 'New entry · ' : ''}${change.file}`,
+      {hash: data.hash, file: change.file, id: change.id, property}
     ]));
     const renderRows = () => {
       const query = search.value.trim().toLowerCase();

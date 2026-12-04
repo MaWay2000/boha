@@ -85,7 +85,7 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
     previewRequested = true;
     preview.replaceChildren(node('small', 'Loading item details…'));
     try {
-      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-stat-colors');
+      const {showItemPreview} = await import('./item-preview.mjs?v=20261204-real-label');
       await showItemPreview(preview, disclosure, {hash, file, id});
     } catch {
       previewRequested = false;
@@ -96,10 +96,12 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
 }
 
 function renderComparison(data) {
-  const stock = `Stock ${data.stockVersion}`;
+  const stock = `Real ${data.stockVersion}`;
   if (data.highlights.length) {
     const [wrapper, body] = table(['Gameplay change', stock, 'With mod']);
-    fillRows(body, data.highlights);
+    fillRows(body, data.highlights.map(([item, original, mod]) => [
+      item, typeof original === 'string' ? original.replace(/^Stock /, 'Base-game ') : original, mod
+    ]));
     comparison.append(node('h3', 'Gameplay changes'), wrapper);
   }
   if (data.changes.length) {
@@ -125,7 +127,7 @@ function renderComparison(data) {
     search.addEventListener('input', renderGroups);
     renderGroups();
     comparison.append(node('h3', 'Stat changes'));
-    if (data.hasPatches) comparison.append(node('p', 'These are the values in each included patch compared with stock. Scripts and other archives can determine which values apply during a match.'));
+    if (data.hasPatches) comparison.append(node('p', 'These are the values in each included patch compared with the base game. Scripts and other archives can determine which values apply during a match.'));
     comparison.append(filters, changes, empty);
   }
   const files = node('details');
@@ -147,8 +149,8 @@ async function openMod(hash) {
   title.textContent = entry?.name || legacyName || 'Recorded mod';
   if (!entry) {
     summary.textContent = hash
-      ? 'A stock comparison is unavailable for this exact archive.'
-      : 'This match recorded a mod name. Open the original archive in Compare local files to compare it with stock.';
+      ? 'A base-game comparison is unavailable for this exact archive.'
+      : 'This match recorded a mod name. Open the original archive in Compare local files to compare it with the base game.';
     return;
   }
   summary.textContent = entry.summary;

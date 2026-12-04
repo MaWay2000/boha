@@ -126,7 +126,7 @@ function statsGrid({stats, stockDifferences}) {
     const formatted = statValue(key, value);
     const stock = stockDifferences?.[key];
     if (Number.isFinite(stock) && stock !== value) {
-      displayed.append(node('span', `Stock ${statValue(key, stock)} →`, 'mods-stock-stat'), ' ');
+      displayed.append(node('span', `Real ${statValue(key, stock)} →`, 'mods-stock-stat'), ' ');
       const direction = benefitDirection[key];
       if (direction) {
         const outcome = (value - stock) * direction > 0 ? 'Buff' : 'Nerf';

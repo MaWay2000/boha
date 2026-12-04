@@ -98,7 +98,7 @@ function statChangeGroup({item, id, file, added, fields}, hash, stock) {
 function renderComparison(data) {
   const stock = `Real ${data.stockVersion}`;
   if (data.highlights.length) {
-    const [wrapper, body] = table(['Gameplay change', stock, 'With mod']);
+    const [wrapper, body] = table(['Gameplay change', stock, 'Mod']);
     fillRows(body, data.highlights.map(([item, original, mod]) => [
       item, typeof original === 'string' ? original.replace(/^Stock /, 'Base-game ') : original, mod
     ]));

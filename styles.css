@@ -4921,7 +4921,8 @@ main {
 .research-switch-help-text { display: none; position: absolute; z-index: 5; top: 4rem; left: 1.25rem; width: min(25rem, calc(90vw - 3rem)); padding: .8rem 1rem; border: 1px solid #3d7788; border-radius: .4rem; background: #0b1b25; color: #e8f5fb; font: .85rem/1.45 'Space Grotesk', sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .research-switch-help-text p { margin: 0 0 .6rem; }
 .research-switch-help-text p:last-child { margin-bottom: 0; }
-.research-switch-help-wrap:hover .research-switch-help-text, .research-switch-help-wrap:focus-within .research-switch-help-text { display: block; }
+.research-switch-help-wrap.is-open .research-switch-help-text, .research-switch-help:focus-visible + .research-switch-help-text { display: block; }
+@media (hover: hover) { .research-switch-help-wrap:hover .research-switch-help-text { display: block; } }
 .research-switch-content { margin-top: 1rem; }
 .research-switch-plot { display: flex; align-items: stretch; gap: .5rem; }
 .research-switch-y-label { display: flex; align-items: center; justify-content: center; flex: 0 0 1.1rem; padding-bottom: 1.5em; color: #a9c5d5; font: .75rem 'Space Grotesk', sans-serif; writing-mode: vertical-rl; transform: rotate(180deg); }

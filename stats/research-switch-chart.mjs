@@ -67,7 +67,7 @@ export async function openResearchSwitchChart(playerKey, playerName) {
     dialog.innerHTML = `<header>
       <div class="research-switch-heading"><h2></h2>
         <div class="research-switch-help-wrap">
-          <button type="button" class="research-switch-help" aria-label="About this chart" aria-describedby="research-switch-help-text">?</button>
+          <button type="button" class="research-switch-help" aria-label="About this chart" aria-describedby="research-switch-help-text" aria-expanded="false">?</button>
           <div class="research-switch-help-text" id="research-switch-help-text" role="tooltip">
             <p>Each bar counts recorded starts of a different research topic in the same lab, grouped in 0.1-second intervals relative to the previous topic’s completion.</p>
             <p>Negative seconds mean the next start order was recorded before completion; positive seconds mean after. Zero means the same recorded time. Hover or focus on a bar to see its count.</p>
@@ -78,6 +78,24 @@ export async function openResearchSwitchChart(playerKey, playerName) {
       </div>
       <button type="button" class="research-switch-close" aria-label="Close research chart">×</button>
     </header><div class="research-switch-content" role="status"></div>`;
+    const help = dialog.querySelector('.research-switch-help');
+    const helpWrap = dialog.querySelector('.research-switch-help-wrap');
+    const setHelpOpen = open => {
+      helpWrap.classList.toggle('is-open', open);
+      help.setAttribute('aria-expanded', String(open));
+    };
+    help.addEventListener('click', () => setHelpOpen(!helpWrap.classList.contains('is-open')));
+    dialog.addEventListener('click', event => {
+      if (!helpWrap.contains(event.target)) setHelpOpen(false);
+    });
+    dialog.addEventListener('cancel', event => {
+      if (helpWrap.classList.contains('is-open')) {
+        event.preventDefault();
+        setHelpOpen(false);
+        help.focus();
+      }
+    });
+    dialog.addEventListener('close', () => setHelpOpen(false));
     dialog.querySelector('.research-switch-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     doc.body.append(dialog);

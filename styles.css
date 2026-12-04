@@ -4082,13 +4082,19 @@ main {
 }
 
 .site-app-shell:has(.content-frame[data-current-tab="mods"]) .masthead-band::before {
+  --mods-fade-extension: clamp(52px, 5vw, 76px);
   display: block;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--mods-fade-extension));
   height: auto;
   z-index: -1;
   pointer-events: none;
   background: var(--masthead-background);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+  background-position: 0 0, center calc(65% - var(--mods-fade-extension) * .65);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 88px - var(--mods-fade-extension)), transparent);
+}
+
+.site-app-shell .content-frame[data-current-tab="mods"] {
+  position: relative;
 }
 
 .site-app-shell .topbar {

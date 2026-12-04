@@ -4162,7 +4162,7 @@ main {
   background-repeat: no-repeat;
 }
 .site-app-shell .topbar > .topnav > .topnav-actions > .bohan-hub-link { flex-grow: 1.2; }
-.site-app-shell .topbar > .topnav > .topnav-actions > .site-chat-button { flex-grow: 1.08; }
+.site-app-shell .topbar > .topnav > .topnav-actions > .arc-mod-link { flex-grow: 1.08; }
 
 .community-link::before, .community-link::after {
   content: "";
@@ -4839,75 +4839,5 @@ main {
   box-shadow:
     inset 0 1px 0 rgba(184, 248, 255, 0.12),
     inset 0 -2px 0 rgba(0, 117, 158, 0.18);
-}
-
-/* Give Arc Mod its own artwork alongside the main navigation strip. */
-@media (min-width: 1081px) {
-  .site-app-shell .topnav > .topnav-primary:has(> .arc-mod-link) {
-    --arc-nav-width: clamp(102px, 8vw, 128px);
-    grid-template-columns: repeat(4, minmax(0, 1fr)) var(--arc-nav-width);
-    width: clamp(760px, 64vw, 1048px);
-    background-position: left center;
-    background-size: calc(100% - var(--arc-nav-width)) 100%;
-  }
-
-  .site-app-shell .topnav > .topnav-primary.topnav-row > a.arc-mod-link {
-    --arc-nav-shape: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
-    display: grid;
-    place-items: center;
-    width: calc(100% + 18px);
-    height: 100%;
-    margin-inline-start: -18px;
-    padding: 0 12px;
-    clip-path: var(--arc-nav-shape);
-    color: #e4f7ff;
-    background: #02070c;
-    font: 400 clamp(18px, 1.4vw, 25px)/1 Impact, "Arial Narrow", "Oxanium", sans-serif;
-    letter-spacing: .025em;
-    text-transform: uppercase;
-    text-indent: 0;
-    text-shadow: 1px 2px 1px #000;
-  }
-
-  .site-app-shell .topnav > .topnav-primary.topnav-row > a.arc-mod-link::before {
-    inset: 2px;
-    opacity: 1;
-    border: 0;
-    clip-path: var(--arc-nav-shape);
-    background: linear-gradient(155deg, #f1faff 8%, #77c4ed 27%, #294c70 43%, #d3f3ff 58%, #74bde5 75%, #203c59 94%);
-    box-shadow: none;
-  }
-
-  .site-app-shell .topnav > .topnav-primary.topnav-row > a.arc-mod-link::after {
-    inset: 6px;
-    width: auto;
-    opacity: 1;
-    clip-path: var(--arc-nav-shape);
-    background: linear-gradient(#05101f50, #13375210 46%, #010a1690),
-      url("assets/community-metal.svg") center / 100% 100% no-repeat;
-    box-shadow: inset 0 0 0 2px #020914, inset 0 0 10px 3px #010813;
-    transform: none;
-  }
-
-  .site-app-shell .topnav > .topnav-primary.topnav-row > a.arc-mod-link > span {
-    position: relative;
-    z-index: 1;
-    color: #e4f7ff;
-    text-shadow: 1px 1px #000, 0 0 3px #071827;
-  }
-
-  .site-app-shell .topnav > .topnav-primary.topnav-row > a.arc-mod-link:is(:hover, :focus-visible, [aria-current="page"]) {
-    filter: brightness(1.25);
-  }
-}
-
-@media (max-width: 680px) {
-  .site-app-shell .topbar > .topnav > .topnav-actions:not(:has(> .arc-mod-link)) > .site-news-button.community-link {
-    --community-shape: polygon(0 0, calc(100% - var(--community-notch)) 0, 100% 50%, calc(100% - var(--community-notch)) 100%, 0 100%, var(--community-notch) 50%);
-    grid-column: auto;
-    justify-self: stretch;
-    width: auto;
-    margin-left: calc(-1 * var(--community-notch));
-  }
 }
 

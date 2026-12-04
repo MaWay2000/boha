@@ -74,10 +74,41 @@
 .mods-research-pathway > summary:focus-visible { outline: 2px solid #85e8f9; outline-offset: 3px; }
 .mods-research-route { margin-top: 8px; padding: 8px 10px; border-left: 1px solid #315564; }
 .mods-research-route > h5 { margin: 0; color: #a1edff; }
-.mods-research-route > p, .mods-research-stages { font-size: .85rem; }
-.mods-research-stages { display: grid; gap: 4px; padding-inline-start: 22px; margin: 8px 0 0; }
-.mods-research-stages ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; }
-.mods-research-stages ul li { padding: 2px 6px; border-radius: 4px; background: #102a36; }
+.mods-research-route > p, .mods-research-tree { font-size: .85rem; }
+.mods-research-tree {
+  --research-indent: clamp(12px, 2vw, 22px);
+  margin: 4px 0 0 6px;
+  padding-inline-start: var(--research-indent);
+  border-inline-start: 1px solid #44798b;
+  list-style: none;
+}
+.mods-research-branch { position: relative; margin-block: 4px; }
+.mods-research-branch::before {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--research-indent));
+  top: .95em;
+  width: var(--research-indent);
+  border-top: 1px solid #44798b;
+  content: "";
+}
+.mods-research-arrow { position: absolute; inset-inline-start: -10px; top: 0; color: #a1edff; }
+.mods-detail .mods-research-node { margin: 0; }
+.mods-research-label {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #102a36;
+  color: #e4f2fa;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.mods-research-node > summary { display: list-item; width: fit-content; list-style-position: inside; }
+.mods-research-reference { cursor: pointer; color: #a1edff; }
+.mods-research-hint { margin-inline-start: 6px; color: var(--steel); font-size: .75rem; }
+.mods-research-label:focus, .mods-research-route > h5:focus { outline: 2px solid #85e8f9; }
 .mods-model-stage { flex: 1 1 140px; min-width: 0; max-width: 220px; color: var(--steel); font-size: .8rem; }
 .mods-model-canvas { display: block; width: min(100%, 240px); aspect-ratio: 4 / 3; background: #081822; border-radius: 4px; }
 .mods-model-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }

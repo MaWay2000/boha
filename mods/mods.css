@@ -69,7 +69,7 @@
 .mods-stat-buff { color: #83ea9e; font-weight: 650; }
 .mods-stat-nerf { color: #ff9398; font-weight: 650; }
 .mods-detail .mods-research-pathway { margin-top: 10px; }
-.mods-research-pathway > summary { display: flex; width: fit-content; align-items: baseline; gap: 7px; list-style: none; }
+.mods-research-pathway > summary { display: flex; width: max-content; align-items: center; gap: 7px; list-style: none; white-space: nowrap; }
 .mods-research-pathway > summary::-webkit-details-marker { display: none; }
 .mods-research-pathway > summary:focus-visible { outline: 2px solid #85e8f9; outline-offset: 3px; }
 .mods-research-route { margin-top: 8px; padding: 8px 10px; border-left: 1px solid #315564; }

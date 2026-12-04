@@ -64,8 +64,21 @@ export async function openResearchSwitchChart(playerKey, playerName) {
     dialog = doc.createElement('dialog');
     dialog.id = 'research-switch-dialog';
     dialog.className = 'research-switch-dialog';
-    dialog.innerHTML = '<header><h2></h2><button type="button" aria-label="Close research chart">×</button></header><div class="research-switch-content" role="status"></div>';
-    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    dialog.innerHTML = `<header>
+      <div class="research-switch-heading"><h2></h2>
+        <div class="research-switch-help-wrap">
+          <button type="button" class="research-switch-help" aria-label="About this chart" aria-describedby="research-switch-help-text">?</button>
+          <div class="research-switch-help-text" id="research-switch-help-text" role="tooltip">
+            <p>Each bar counts recorded starts of a different research topic in the same lab, grouped in 0.1-second intervals relative to the previous topic’s completion.</p>
+            <p>Negative seconds mean the next start order was recorded before completion; positive seconds mean after. Zero means the same recorded time. Hover or focus on a bar to see its count.</p>
+            <p>Yellow lines mark each cumulative 10% of switches shown in the −1.5 to +10 second range. Switches outside that range are not included in those percentages.</p>
+            <p>Only matched replay events are counted. Network and recording timing can differ from the actual click time.</p>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="research-switch-close" aria-label="Close research chart">×</button>
+    </header><div class="research-switch-content" role="status"></div>`;
+    dialog.querySelector('.research-switch-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     doc.body.append(dialog);
   }
@@ -79,9 +92,9 @@ export async function openResearchSwitchChart(playerKey, playerName) {
     if (!dialog.open || dialog.querySelector('h2').textContent !== `${playerName} · Research switches`) return;
     const bins = data[playerKey]?.bins;
     if (!Array.isArray(bins) || bins.length !== 116) { content.textContent = 'Research timing data is not available for this player.'; return; }
-    content.className = 'research-switch-content research-switch-chart';
+    content.innerHTML = '<div class="research-switch-plot"><span class="research-switch-y-label">Switches</span><div class="research-switch-chart"></div></div><div class="research-switch-x-label">Seconds relative to completion</div>';
     content.setAttribute('aria-label', 'Research switches from 1.5 seconds before to 10 seconds after completion. Yellow lines mark cumulative 10% intervals.');
-    renderChart(doc, content, bins);
+    renderChart(doc, content.querySelector('.research-switch-chart'), bins);
   } catch {
     content.textContent = 'Research timing data could not be loaded.';
   }

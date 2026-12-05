@@ -2,8 +2,10 @@
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
@@ -11,12 +13,13 @@
   border: 0;
   background: #020b10;
   color: #b7ffff;
-  overflow: auto;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
-.nexus-welcome[open] { display: grid; place-items: center; }
+.nexus-welcome[open] { display: block; }
 .nexus-welcome::backdrop { background: #020b10; }
-.nexus-welcome-stage { position: relative; width: 100%; height: 100%; perspective: 1100px; }
-.nexus-welcome-background { display: block; width: 100%; height: 100%; }
+.nexus-welcome-stage { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; perspective: 1100px; }
+.nexus-welcome-background { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: fill; }
 .nexus-welcome-arrival, .nexus-welcome-head { position: absolute; inset: 0; transform-origin: 50% 34%; pointer-events: none; }
 .nexus-welcome-head {
   clip-path: polygon(50% 8%,54% 8.8%,57.5% 12%,59.5% 18%,59.2% 31.7%,60.5% 30.5%,61% 32.5%,60.4% 37.5%,58.7% 42%,58.4% 49.5%,54% 56%,51.6% 60.7%,47.6% 60.7%,43% 55%,41.4% 49.5%,41.2% 42%,39.5% 38%,38.8% 33%,39.2% 30.6%,41% 31.8%,40.7% 20%,41.6% 15%,45% 10.5%);
@@ -43,12 +46,10 @@
 .nexus-welcome-enter:hover { background: rgba(100,255,255,.08); }
 .nexus-welcome-enter:focus-visible { outline: none; background: radial-gradient(ellipse, rgba(100,255,255,.16), transparent 70%); }
 .nexus-welcome-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.nexus-welcome-motion { position: fixed; bottom: 8px; left: 16px; padding: 8px 12px; min-height: 44px; border: 1px solid #34757c; background: #04191f; color: #b7ffff; font: 500 13px "Oxanium", sans-serif; cursor: pointer; }
-html.nexus-welcome-open { overflow: hidden; }
+html.nexus-welcome-open, html.nexus-welcome-open body { overflow: hidden !important; overscroll-behavior: none; }
 @media (max-width: 600px) {
   .nexus-welcome { padding: 0; }
-  .nexus-welcome-stage { width: 100%; height: auto; }
-  .nexus-welcome-background { height: auto; aspect-ratio: 16 / 9; }
-  .nexus-welcome-enter { top: 100%; left: 10%; width: 80%; height: 52px; margin-top: 20px; border: 1px solid #62e5ee; background: #07252e; color: #b7ffff; font: 700 16px "Oxanium", sans-serif; }
+  .nexus-welcome-stage { top: 50%; bottom: auto; height: min(calc(100dvw * 9 / 16), calc(100dvh - 120px)); transform: translateY(-50%); overflow: visible; }
+  .nexus-welcome-enter { top: 100%; left: 10%; width: 80%; height: 48px; margin-top: 16px; border: 1px solid #62e5ee; background: #07252e; color: #b7ffff; font: 700 16px "Oxanium", sans-serif; }
   .nexus-welcome-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }

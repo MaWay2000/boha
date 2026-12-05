@@ -16,17 +16,13 @@
         <img class="nexus-welcome-eye nexus-welcome-eye-right" alt="">
       </div></div>
       <button class="nexus-welcome-enter" type="button" autofocus><span class="nexus-welcome-label">Enter Command Center</span></button>
-    </div>
-    <button class="nexus-welcome-motion" type="button">Enable animation</button>`;
+    </div>`;
   dialog.querySelector('.nexus-welcome-background').src = new URL('background.jpg', assets);
   dialog.querySelector('.nexus-welcome-face').src = new URL('face.jpg', assets);
   dialog.querySelectorAll('.nexus-welcome-eye').forEach(image => image.src = new URL('closed.jpg', assets));
   const head = dialog.querySelector('.nexus-welcome-head');
   const arrival = dialog.querySelector('.nexus-welcome-arrival');
   const eyes = [...dialog.querySelectorAll('.nexus-welcome-eye')];
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const motionButton = dialog.querySelector('.nexus-welcome-motion');
-  let motionEnabled = !motion.matches;
   let entered = false, timer, idle, entrance, blinks = [];
   const previousFocus = document.activeElement;
   document.body.append(dialog);
@@ -34,7 +30,7 @@
   dialog.showModal();
   function scheduleBlink() {
     clearTimeout(timer);
-    if (entered || document.hidden || !motionEnabled) return;
+    if (entered || document.hidden) return;
     timer = setTimeout(() => {
       blinks = eyes.map(eye => eye.animate([
         {opacity:0,offset:0},{opacity:1,offset:.36},{opacity:1,offset:.58},{opacity:0,offset:1}
@@ -46,30 +42,24 @@
     if (entered) return;
     idle?.cancel();
     blinks.forEach(animation => animation.cancel());
-    motionButton.textContent = motionEnabled ? 'Pause animation' : 'Enable animation';
-    motionButton.setAttribute('aria-pressed', String(motionEnabled));
-    if (motionEnabled) {
-      idle = head.animate([
+    idle = head.animate([
         {transform:'translate(0,0) rotateY(0deg) rotateZ(0deg)'},
         {transform:'translate(-.48%,-.32%) rotateY(-9deg) rotateZ(-.9deg)'},
         {transform:'translate(.18%,.2%) rotateY(2deg) rotateZ(.3deg)'},
         {transform:'translate(.55%,-.18%) rotateY(8deg) rotateZ(.8deg)'},
         {transform:'translate(0,0) rotateY(0deg) rotateZ(0deg)'}
-      ], {duration:11500,iterations:Infinity,easing:'ease-in-out'});
-      if (document.hidden) idle.pause();
-    }
+    ], {duration:11500,iterations:Infinity,easing:'ease-in-out'});
+    if (document.hidden) idle.pause();
     scheduleBlink();
   }
   function visibilityChanged() {
     if (document.hidden) { idle?.pause(); clearTimeout(timer); }
-    else { if (motionEnabled) idle?.play(); scheduleBlink(); }
+    else { idle?.play(); scheduleBlink(); }
   }
-  function motionChanged() { motionEnabled = !motion.matches; syncMotion(); }
   function finish() {
     clearTimeout(timer);
     idle?.cancel(); entrance?.cancel(); blinks.forEach(animation => animation.cancel());
     document.removeEventListener('visibilitychange', visibilityChanged);
-    motion.removeEventListener('change', motionChanged);
     dialog.close(); dialog.remove();
     document.documentElement.classList.remove('nexus-welcome-open');
     if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({preventScroll:true});
@@ -79,7 +69,6 @@
     entered = true;
     try { sessionStorage.setItem(sessionKey, '1'); } catch {}
     clearTimeout(timer); idle?.pause(); entrance?.cancel();
-    if (!motionEnabled) { finish(); return; }
     entrance = arrival.animate([
       {opacity:1,transform:'translateY(0)'},
       {opacity:1,transform:'translateY(1%)',offset:.4},
@@ -90,12 +79,10 @@
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); enter(); } });
   dialog.querySelector('button').addEventListener('click', enter);
-  motionButton.addEventListener('click', () => { motionEnabled = !motionEnabled; syncMotion(); });
   document.addEventListener('visibilitychange', visibilityChanged);
-  motion.addEventListener('change', motionChanged);
   Promise.all([...dialog.querySelectorAll('img')].map(image => image.decode().catch(() => {}))).then(() => {
     if (entered) return;
-    entrance = arrival.animate([{opacity:0,transform:'scale(.96) translateY(1%)'},{opacity:1,transform:'scale(1) translateY(0)'}], {duration:motion.matches?0:1000,fill:'forwards',easing:'ease-out'});
+    entrance = arrival.animate([{opacity:0,transform:'scale(.96) translateY(1%)'},{opacity:1,transform:'scale(1) translateY(0)'}], {duration:1000,fill:'forwards',easing:'ease-out'});
     syncMotion();
   });
 })();

@@ -1508,8 +1508,8 @@ main {
   flex: none;
 }
 
-.stats-rank-medal-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 28px; vertical-align: middle; }
-.stats-rank-medal-icon .stats-rank-medal { width: 18px; height: 26px; image-rendering: pixelated; }
+.stats-rank-medal-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 21px; vertical-align: middle; }
+.stats-rank-medal-icon .stats-rank-medal { width: 13px; height: 19px; image-rendering: pixelated; }
 
 .stats-player-rank-medals {
   display: flex;
@@ -1522,8 +1522,8 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 28px;
+  width: 19px;
+  height: 22px;
   padding: 0;
   border: 0;
   border-radius: 3px;

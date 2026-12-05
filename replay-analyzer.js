@@ -658,6 +658,13 @@
     }
 
     let engineAnalysis = null;
+    if (includeBattlefield && arcGame?.modsVerified === true && arcGame.status === "unknown") {
+      const observed = await loadArcBattlefield(match.replay_sha256).catch(() => null);
+      if (observed?.extended?.tacticalReplay?.visualsOnly === true) {
+        engineAnalysis = observed;
+        hasPublicArcBattlefield = true;
+      }
+    }
     if (!match && /^\d{8}_\d{6}_\d+$/.test(replayId) && /^[a-f0-9]{64}$/.test(replaySha256)) {
       engineAnalysis = await loadArcBattlefield(replaySha256).catch(() => null);
       if (engineAnalysis) {
@@ -753,7 +760,8 @@
         ? `${matchDate.replace(" ", "T")}${/Z$|[+-]\d{2}:\d{2}$/.test(matchDate) ? "" : "Z"}`
         : null,
       partialStats: true,
-      winnerUnknown: match.winner_unknown === true || matchMetrics?.winnerUnknown === true,
+      winnerUnknown: match.winner_unknown === true || matchMetrics?.winnerUnknown === true
+        || engineAnalysis?.extended?.tacticalReplay?.visualsOnly === true,
       usesPublicBattlefield: hasPublicArcBattlefield || Boolean(matchMetrics?.engineAnalysis),
       publicBattlefieldMatchId: hasPublicArcBattlefield ? null : match.id,
       engineAnalysis,
@@ -877,13 +885,15 @@
   }
 
   function recordedSummaryNotice(extraction) {
+    const visualNotice = extraction.engineAnalysis?.extended?.tacticalReplay?.visualsOnly === true
+      ? "Visual playback only: this replay is marked as cheated. Match results remain unverified. " : "";
     const sampled = extraction.players.filter(player => player.summary?.statsSource === "replay-snapshot");
-    if (!sampled.length) return "";
+    if (!sampled.length) return visualNotice.trim();
     const times = sampled.map(player => player.summary.sampledAtMilliseconds);
     const first = Math.min(...times), last = Math.max(...times);
     const recordedAt = first === last ? formatDuration(last) : `${formatDuration(first)}–${formatDuration(last)}`;
     const outcomeNote = extraction.publishedStats?.winnerUnknown ? "" : " Win/loss remains unknown unless a final result was verified.";
-    return `Statistics use the last recorded snapshots at ${recordedAt}, which may precede the replay end.${outcomeNote}`;
+    return `${visualNotice}Statistics use the last recorded snapshots at ${recordedAt}, which may precede the replay end.${outcomeNote}`;
   }
 
   function attachPublishedPlayerStats(extraction, publishedResult) {

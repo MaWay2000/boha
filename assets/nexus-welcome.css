@@ -1,0 +1,52 @@
+.nexus-welcome {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: #020b10;
+  color: #b7ffff;
+  overflow: auto;
+}
+.nexus-welcome[open] { display: grid; place-items: center; }
+.nexus-welcome::backdrop { background: #020b10; }
+.nexus-welcome-stage { position: relative; width: min(1440px, 100%, calc((100dvh - 48px) * 16 / 9)); perspective: 1100px; }
+.nexus-welcome-background { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.nexus-welcome-arrival, .nexus-welcome-head { position: absolute; inset: 0; transform-origin: 50% 34%; pointer-events: none; }
+.nexus-welcome-head {
+  clip-path: polygon(50% 8%,54% 8.8%,57.5% 12%,59.5% 18%,59.2% 31.7%,60.5% 30.5%,61% 32.5%,60.4% 37.5%,58.7% 42%,58.4% 49.5%,54% 56%,51.6% 60.7%,47.6% 60.7%,43% 55%,41.4% 49.5%,41.2% 42%,39.5% 38%,38.8% 33%,39.2% 30.6%,41% 31.8%,40.7% 20%,41.6% 15%,45% 10.5%);
+}
+.nexus-welcome-face, .nexus-welcome-eye { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nexus-welcome-eye { opacity: 0; }
+.nexus-welcome-eye-left { clip-path: inset(28% 51% 64% 42%); }
+.nexus-welcome-eye-right { clip-path: inset(28% 42% 64% 51%); }
+.nexus-welcome-enter {
+  position: absolute;
+  left: 27.5%;
+  top: 80%;
+  width: 45%;
+  height: 10%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.nexus-welcome-enter:hover { background: rgba(100,255,255,.08); }
+.nexus-welcome-enter:focus-visible { outline: 3px solid #aaffd6; outline-offset: -4px; }
+.nexus-welcome-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nexus-welcome-motion { position: fixed; bottom: 8px; left: 16px; padding: 8px 12px; min-height: 44px; border: 1px solid #34757c; background: #04191f; color: #b7ffff; font: 500 13px "Oxanium", sans-serif; cursor: pointer; }
+html.nexus-welcome-open { overflow: hidden; }
+@media (max-width: 600px) {
+  .nexus-welcome { padding: 0; }
+  .nexus-welcome-stage { width: 100%; }
+  .nexus-welcome-enter { top: 100%; left: 10%; width: 80%; height: 52px; margin-top: 20px; border: 1px solid #62e5ee; background: #07252e; color: #b7ffff; font: 700 16px "Oxanium", sans-serif; }
+  .nexus-welcome-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}

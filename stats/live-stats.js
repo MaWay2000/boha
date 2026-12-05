@@ -2465,8 +2465,7 @@ function renderRankMedal(leaderboard, rank, interactive = false) {
   const medal = [null, "gold", "silver", "bronze"][rank];
   if (!medal) return "";
   const label = escapeHtml(`${leaderboard} · #${rank} · ${medal} medal`);
-  const image = `<img class="stats-rank-medal" src="assets/medals/rank-${medal}-classic.png" width="16" height="20"
-    alt="${interactive ? "" : label}"${interactive ? "" : ` data-text-tooltip="${label}"`}>`;
+  const image = `<span class="stats-rank-medal-icon"${interactive ? ' aria-hidden="true"' : ` role="img" aria-label="${label}" data-text-tooltip="${label}"`}><img class="stats-rank-medal" src="assets/medals/wz-place-${medal}.png" alt=""><span class="stats-rank-medal-number">${rank}</span></span>`;
   if (!interactive) return image;
   const place = ["1st", "2nd", "3rd"][rank - 1];
   const heading = `${place} place · ${medal[0].toUpperCase()}${medal.slice(1)}`;

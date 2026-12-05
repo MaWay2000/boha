@@ -1508,6 +1508,10 @@ main {
   flex: none;
 }
 
+.stats-rank-medal-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 28px; vertical-align: middle; }
+.stats-rank-medal-icon .stats-rank-medal { width: 18px; height: 26px; image-rendering: pixelated; }
+.stats-rank-medal-number { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; min-width: 10px; height: 11px; border: 1px solid #6cc9d7; border-radius: 3px; background: #081b25; color: #fff; font: 700 9px/1 Arial, sans-serif; }
+
 .stats-player-rank-medals {
   display: flex;
   flex-wrap: wrap;

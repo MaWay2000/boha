@@ -1501,8 +1501,8 @@ main {
 
 .stats-rank-medal {
   display: inline-block;
-  width: 16px;
-  height: 20px;
+  width: 20px;
+  height: 25px;
   object-fit: contain;
   vertical-align: middle;
   flex: none;
@@ -1520,7 +1520,7 @@ main {
   align-items: center;
   justify-content: center;
   width: 24px;
-  height: 24px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 3px;

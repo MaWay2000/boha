@@ -17,7 +17,7 @@
       </div></div>
       <button class="nexus-welcome-enter" type="button" autofocus><span class="nexus-welcome-label">Enter Command Center</span></button>
     </div>`;
-  dialog.querySelector('.nexus-welcome-background').src = new URL('background.jpg', assets);
+  dialog.querySelector('.nexus-welcome-background').src = new URL('background-divider.jpg', assets);
   dialog.querySelector('.nexus-welcome-face').src = new URL('face.jpg', assets);
   dialog.querySelectorAll('.nexus-welcome-eye').forEach(image => image.src = new URL('closed.jpg', assets));
   const head = dialog.querySelector('.nexus-welcome-head');

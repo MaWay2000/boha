@@ -5,6 +5,10 @@
   if (window.self !== window.top || !HTMLDialogElement.prototype.showModal) return;
   const assets = new URL('./nexus-welcome/', document.currentScript.src);
   const motionModule = import(new URL('../nexus-idle-motion.mjs?v=20261206-1', assets));
+  const entrySound = new Audio(new URL('enter.wav', assets));
+  entrySound.preload = 'auto';
+  entrySound.volume = .45;
+  entrySound.setAttribute('aria-hidden', 'true');
   const dialog = document.createElement('dialog');
   dialog.className = 'nexus-welcome';
   dialog.setAttribute('aria-label', 'Welcome, Commander. Enter the command center.');
@@ -26,6 +30,7 @@
   let entered = false, timer, idle, entrance, blinks = [];
   const previousFocus = document.activeElement;
   document.body.append(dialog);
+  dialog.append(entrySound);
   document.documentElement.classList.add('nexus-welcome-open');
   dialog.showModal();
   function scheduleBlink() {
@@ -61,6 +66,8 @@
   function enter() {
     if (entered) return;
     entered = true;
+    // Both click and keyboard entry play inside the user gesture, once only.
+    entrySound.play().catch(() => {});
     try { sessionStorage.setItem(sessionKey, '1'); } catch {}
     const opacity = getComputedStyle(dialog).opacity;
     clearTimeout(timer); idle?.pause(); entrance?.cancel();

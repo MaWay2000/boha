@@ -27,6 +27,11 @@
       overflow: hidden;
     }
 
+    /* Raise the whole masthead stacking context above the embedded page. */
+    body.radio-playlist-open .masthead-band {
+      z-index: 1001;
+    }
+
     body.radio-playlist-open .topbar {
       backdrop-filter: none;
     }

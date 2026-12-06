@@ -22,7 +22,6 @@
   dialog.querySelector('.nexus-welcome-face').src = new URL('face.jpg', assets);
   dialog.querySelectorAll('.nexus-welcome-eye').forEach(image => image.src = new URL('closed.jpg', assets));
   const head = dialog.querySelector('.nexus-welcome-head');
-  const arrival = dialog.querySelector('.nexus-welcome-arrival');
   const eyes = [...dialog.querySelectorAll('.nexus-welcome-eye')];
   let entered = false, timer, idle, entrance, blinks = [];
   const previousFocus = document.activeElement;
@@ -63,8 +62,10 @@
     if (entered) return;
     entered = true;
     try { sessionStorage.setItem(sessionKey, '1'); } catch {}
+    const opacity = getComputedStyle(dialog).opacity;
     clearTimeout(timer); idle?.pause(); entrance?.cancel();
-    entrance = dialog.animate([{opacity:1}, {opacity:0}], {
+    dialog.classList.add('is-leaving');
+    entrance = dialog.animate([{opacity}, {opacity:0}], {
       duration:2000, fill:'forwards', easing:'ease-in-out'
     });
     entrance.finished.then(finish, finish);
@@ -73,12 +74,15 @@
   dialog.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); enter(); } });
   dialog.querySelector('button').addEventListener('click', enter);
   document.addEventListener('visibilitychange', visibilityChanged);
-  Promise.all([
-    Promise.all([...dialog.querySelectorAll('img')].map(image => image.decode().catch(() => {}))),
-    motionModule
-  ]).then(([, {createNexusIdleMotion}]) => {
+  const imagesReady = Promise.all([...dialog.querySelectorAll('img')].map(image => image.decode().catch(() => {})));
+  imagesReady.then(() => {
     if (entered) return;
-    entrance = arrival.animate([{opacity:0,transform:'scale(.96) translateY(1%)'},{opacity:1,transform:'scale(1) translateY(0)'}], {duration:1000,fill:'forwards',easing:'ease-out'});
+    entrance = dialog.animate([{opacity:0}, {opacity:1}], {
+      duration:2000, fill:'forwards', easing:'ease-in-out'
+    });
+  });
+  Promise.all([imagesReady, motionModule]).then(([, {createNexusIdleMotion}]) => {
+    if (entered) return;
     syncMotion(createNexusIdleMotion());
   }).catch(error => console.warn('NEXUS animation unavailable.', error));
 })();

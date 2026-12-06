@@ -2,7 +2,7 @@ import {openResearchSwitchChart} from './research-switch-chart.mjs?v=20261204-ch
 import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync-1';
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
-import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261113-low-fps-1";
+import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261206-unit-details";
 import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261204-styled-tooltips";
 import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261120-stock-routing-1';
 import modCatalog from '../mods/catalog.mjs?v=20261204-verified-archives';

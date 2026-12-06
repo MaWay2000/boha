@@ -54,9 +54,9 @@ function withoutUnitCategory(name, droidType, isVtol = false) {
   return cleaned.replace(/\s{2,}/g, " ").trim();
 }
 
-function addPreviewStyles() {
-  if (document.getElementById("favoriteUnitPreviewStyles")) return;
-  const style = document.createElement("style");
+function addPreviewStyles(doc = document) {
+  if (doc.getElementById("favoriteUnitPreviewStyles")) return;
+  const style = doc.createElement("style");
   style.id = "favoriteUnitPreviewStyles";
   style.textContent = `
     .stats-favorite-unit-preview {
@@ -137,11 +137,40 @@ function addPreviewStyles() {
         rgba(3, 11, 18, .45);
     }
     .stats-favorite-unit-card:hover,
-    .stats-favorite-unit-card:focus-visible {
+    .stats-favorite-unit-card:focus-within {
       border-color: rgba(109, 232, 255, .58);
       outline: none;
       box-shadow: 0 0 16px rgba(73, 221, 247, .13);
     }
+    .stats-favorite-unit-details-trigger {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .stats-favorite-unit-details-trigger:focus-visible { outline: 2px solid #79e8ff; outline-offset: -3px; }
+    .stats-favorite-unit-details {
+      width: min(520px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      padding: clamp(14px, 4vw, 22px);
+      overflow: auto;
+      border: 1px solid #347b91;
+      border-radius: 10px;
+      background: #081822;
+      color: var(--text, #e5f1ff);
+    }
+    .stats-favorite-unit-details::backdrop { background: rgba(2, 8, 14, .74); }
+    .stats-favorite-unit-details header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+    .stats-favorite-unit-details :is(h2, h3) { margin: 0; color: #a1edff; }
+    .stats-favorite-unit-details h2 { font-size: 1.25rem; }
+    .stats-favorite-unit-details h3 { margin-top: 16px; font-size: .95rem; }
+    .stats-favorite-unit-details p { margin: 8px 0; color: var(--steel, #a5bfd4); font-size: .85rem; }
+    .stats-favorite-unit-details dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 7px 0 0; font-size: .9rem; }
+    .stats-favorite-unit-details dt { color: var(--steel, #a5bfd4); }
+    .stats-favorite-unit-details dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
     .stats-favorite-unit-stage {
       position: absolute;
       inset: 52px 6px 22px;
@@ -314,7 +343,7 @@ function addPreviewStyles() {
       .stats-favorite-unit-modal-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   `;
-  document.head.appendChild(style);
+  doc.head.appendChild(style);
 }
 
 async function fetchJson(path) {
@@ -661,6 +690,89 @@ function disposeGroup(group) {
   });
 }
 
+function createUnitDetailsDialog() {
+  let doc = document;
+  try { doc = window.parent.document; } catch { /* Cross-origin embed: use the current document. */ }
+  addPreviewStyles(doc);
+  const dialog = doc.createElement("dialog");
+  dialog.className = "stats-favorite-unit-details";
+  dialog.setAttribute("aria-labelledby", "statsFavoriteUnitDetailsTitle");
+  dialog.innerHTML = '<header><h2 id="statsFavoriteUnitDetailsTitle"></h2><button type="button" class="stats-favorite-unit-modal-close" autofocus>Close</button></header><div></div>';
+  dialog.querySelector("button").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+  doc.body.append(dialog);
+  return dialog;
+}
+
+function showUnitDetails(dialog, trigger, name, unit, design, definitions) {
+  const doc = dialog.ownerDocument;
+  const content = dialog.lastElementChild;
+  dialog.querySelector("h2").textContent = name;
+  const count = doc.createElement("p");
+  count.textContent = Number(unit.count || 0).toLocaleString() + " produced";
+  content.replaceChildren(count);
+
+  const toTiles = (value) => Number.isFinite(value) ? value / 128 : undefined;
+  const addStats = (title, rows) => {
+    const known = rows.filter(([, value]) => Number.isFinite(value));
+    if (!known.length) return;
+    const heading = doc.createElement("h3");
+    heading.textContent = title;
+    const list = doc.createElement("dl");
+    for (const [label, value, suffix = ""] of known) {
+      const term = doc.createElement("dt");
+      const detail = doc.createElement("dd");
+      term.textContent = label;
+      detail.textContent = value.toLocaleString(undefined, { maximumFractionDigits: 2 }) + suffix;
+      list.append(term, detail);
+    }
+    content.append(heading, list);
+  };
+  const body = definitions.bodies[design?.body];
+  if (body && !/^ZNULL/i.test(design.body)) {
+    addStats("Defense · " + (definitionName(definitions.bodies, design.body) || design.body), [
+      ["Body hit points", body.hitpoints],
+      ["Kinetic armor", body.armourKinetic],
+      ["Thermal armor", body.armourHeat]
+    ]);
+  }
+  const propulsion = definitions.propulsions[design?.propulsion];
+  if (propulsion && !/^ZNULL/i.test(design.propulsion)) {
+    addStats("Propulsion · " + (definitionName(definitions.propulsions, design.propulsion) || design.propulsion), [
+      ["Top speed limit", toTiles(propulsion.speed), " tiles/s"]
+    ]);
+  }
+  const weapons = Array.isArray(design?.weapons) ? design.weapons : [design?.weapon];
+  for (const id of new Set(weapons)) {
+    const weapon = definitions.weapons[id];
+    if (!weapon || /^ZNULL/i.test(id)) continue;
+    const copies = weapons.filter((weaponId) => weaponId === id).length;
+    const title = definitionName(definitions.weapons, id) || id;
+    addStats(copies > 1 ? title + " ×" + copies : title, [
+      ["Damage per hit", weapon.damage],
+      ["Splash damage", weapon.radiusDamage],
+      ["Minimum range", toTiles(weapon.minRange), " tiles"],
+      ["Maximum range", toTiles(weapon.longRange), " tiles"],
+      ["Short-range accuracy", weapon.shortHit, "%"],
+      ["Long-range accuracy", weapon.longHit, "%"],
+      ["Rounds per salvo", weapon.numRounds > 0 ? weapon.numRounds : undefined],
+      ["VTOL attack runs", weapon.numAttackRuns > 0 ? weapon.numAttackRuns : undefined]
+    ]);
+  }
+  const note = doc.createElement("p");
+  note.textContent = content.querySelector("dl")
+    ? "Base-game component stats. Research upgrades and mods can change in-match values."
+    : "Base-game stats are unavailable for this design.";
+  content.append(note);
+  dialog.addEventListener("close", () => trigger.focus({ preventScroll: true }), { once: true });
+  dialog.showModal();
+}
+
 export function destroyFavoriteUnitPreview() {
   if (!activePreview) return;
   cancelAnimationFrame(activePreview.frameId);
@@ -706,6 +818,7 @@ export async function initFavoriteUnitPreview(container, units, nameCandidatesBy
   window.PIES_BASE = PIES_BASE;
   window.TEX_BASE = TEX_BASE;
   const preview = { items: [], frameId: 0, loadToken: 0, pendingLoads: 0, cleanup: null };
+  let unitDetailsDialog;
   const detector = createLowFpsDetector();
   activePreview = preview;
 
@@ -800,8 +913,18 @@ export async function initFavoriteUnitPreview(container, units, nameCandidatesBy
     const unit = favorites[unitIndex];
     const card = document.createElement("article");
     card.className = "stats-favorite-unit-card";
-    card.tabIndex = 0;
-    card.setAttribute("aria-label", `${displayNames[unitIndex]}, ${Number(unit.count || 0).toLocaleString()} produced`);
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "stats-favorite-unit-details-trigger";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-label", `View stats for ${displayNames[unitIndex]}, ${Number(unit.count || 0).toLocaleString()} produced`);
+    const design = designs[unitIndex];
+    trigger.addEventListener("click", () => {
+      unitDetailsDialog ??= createUnitDetailsDialog();
+      const { weapon, body } = displayNameLines[unitIndex];
+      const title = design ? [weapon, body].filter(Boolean).join(" ") : displayNames[unitIndex];
+      showUnitDetails(unitDetailsDialog, trigger, title, unit, design, definitions);
+    });
 
     const stage = document.createElement("div");
     stage.className = "stats-favorite-unit-stage";
@@ -827,10 +950,9 @@ export async function initFavoriteUnitPreview(container, units, nameCandidatesBy
     count.className = "stats-favorite-unit-count";
     count.textContent = `${Number(unit.count || 0).toLocaleString()} produced`;
     info.append(name, count);
-    card.append(stage, info);
+    card.append(stage, info, trigger);
     targetGallery.appendChild(card);
 
-    const design = designs[unitIndex];
     if (!design) {
       message.textContent = "3D model unavailable";
       return;
@@ -1100,7 +1222,7 @@ export async function initFavoriteUnitPreview(container, units, nameCandidatesBy
     modalClose.focus({ preventScroll: true });
   };
   const onModalKeydown = (event) => {
-    if (event.key === "Escape" && !modal.hidden) closeModal();
+    if (event.key === "Escape" && !modal.hidden && !unitDetailsDialog?.open) closeModal();
   };
   showAllButton.addEventListener("click", openModal);
   modalClose.addEventListener("click", closeModal);
@@ -1122,6 +1244,7 @@ export async function initFavoriteUnitPreview(container, units, nameCandidatesBy
     modalHostWindow?.removeEventListener("resize", syncModalViewport);
     document.body.classList.remove("stats-favorite-unit-modal-open");
     modal.remove();
+    unitDetailsDialog?.remove();
   };
 
   categories.forEach((category) => {

@@ -64,11 +64,9 @@
     entered = true;
     try { sessionStorage.setItem(sessionKey, '1'); } catch {}
     clearTimeout(timer); idle?.pause(); entrance?.cancel();
-    entrance = arrival.animate([
-      {opacity:1,transform:'translateY(0)'},
-      {opacity:1,transform:'translateY(1%)',offset:.4},
-      {opacity:0,transform:'scale(.97) translateY(0)'}
-    ], {duration:650,fill:'forwards',easing:'ease-in-out'});
+    entrance = dialog.animate([{opacity:1}, {opacity:0}], {
+      duration:2000, fill:'forwards', easing:'ease-in-out'
+    });
     entrance.finished.then(finish, finish);
   }
   dialog.addEventListener('cancel', event => event.preventDefault());

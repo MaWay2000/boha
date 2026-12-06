@@ -1624,7 +1624,20 @@ function getCurrentWinStreak(account) {
   return streak;
 }
 
+let publishedResearchAverages = {};
+async function refreshResearchAverages() {
+  try {
+    const response = await fetch(new URL('./research-averages.json', import.meta.url), { cache: 'no-cache' });
+    if (!response.ok) return false;
+    publishedResearchAverages = await response.json();
+    return true;
+  } catch { return false; }
+}
+
 function getPlayerResearchAverage(account) {
+  const compact = getCompactAccountKey(getAccountExpandKey(account)).slice(1);
+  const published = publishedResearchAverages[compact];
+  if (published && Number.isFinite(published.average) && published.games > 0) return published;
   const keys = [account?.mainPublicKey, ...(account?.publicKeys || []), account?.name];
   for (const key of keys) {
     const summary = PLAYER_RESEARCH_AVERAGES[String(key || "")];
@@ -4256,6 +4269,9 @@ async function init() {
       do { data = leaderboardData; await publishedLoader.loadPerformance(data); } while (data !== leaderboardData);
     });
   }
+
+  await refreshResearchAverages();
+  setInterval(async () => { if (await refreshResearchAverages()) render(); }, 30 * 60 * 1000);
 
   try {
     await refreshFromMirror(true);

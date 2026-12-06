@@ -4,6 +4,7 @@
   try { if (sessionStorage.getItem(sessionKey) === '1') return; } catch {}
   if (window.self !== window.top || !HTMLDialogElement.prototype.showModal) return;
   const assets = new URL('./nexus-welcome/', document.currentScript.src);
+  const motionModule = import(new URL('../nexus-idle-motion.mjs?v=20261206-1', assets));
   const dialog = document.createElement('dialog');
   dialog.className = 'nexus-welcome';
   dialog.setAttribute('aria-label', 'Welcome, Commander. Enter the command center.');
@@ -38,17 +39,11 @@
       scheduleBlink();
     }, 2600 + Math.random() * 1800);
   }
-  function syncMotion() {
+  function syncMotion(motion) {
     if (entered) return;
     idle?.cancel();
     blinks.forEach(animation => animation.cancel());
-    idle = head.animate([
-        {transform:'translate(0,0) rotateY(0deg) rotateZ(0deg)'},
-        {transform:'translate(-.48%,-.32%) rotateY(-9deg) rotateZ(-.9deg)'},
-        {transform:'translate(.18%,.2%) rotateY(2deg) rotateZ(.3deg)'},
-        {transform:'translate(.55%,-.18%) rotateY(8deg) rotateZ(.8deg)'},
-        {transform:'translate(0,0) rotateY(0deg) rotateZ(0deg)'}
-    ], {duration:11500,iterations:Infinity,easing:'ease-in-out'});
+    idle = head.animate(motion.frames, {duration:motion.duration,iterations:Infinity,easing:'linear'});
     if (document.hidden) idle.pause();
     scheduleBlink();
   }
@@ -80,9 +75,12 @@
   dialog.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); enter(); } });
   dialog.querySelector('button').addEventListener('click', enter);
   document.addEventListener('visibilitychange', visibilityChanged);
-  Promise.all([...dialog.querySelectorAll('img')].map(image => image.decode().catch(() => {}))).then(() => {
+  Promise.all([
+    Promise.all([...dialog.querySelectorAll('img')].map(image => image.decode().catch(() => {}))),
+    motionModule
+  ]).then(([, {createNexusIdleMotion}]) => {
     if (entered) return;
     entrance = arrival.animate([{opacity:0,transform:'scale(.96) translateY(1%)'},{opacity:1,transform:'scale(1) translateY(0)'}], {duration:1000,fill:'forwards',easing:'ease-out'});
-    syncMotion();
-  });
+    syncMotion(createNexusIdleMotion());
+  }).catch(error => console.warn('NEXUS animation unavailable.', error));
 })();

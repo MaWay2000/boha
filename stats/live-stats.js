@@ -154,6 +154,7 @@ let comparisonShareKeyByAccountKey = new Map();
 let matchMapOptionsSignature = "";
 let leaderboardGameCounts = new Map();
 let globalRankMap = new Map();
+let globalAccountsByNickname = new Map();
 let globalTooltipAccounts = new Map();
 let statusRefreshTimer = null;
 let lastStatsUpdateAt = 0;
@@ -425,7 +426,7 @@ function hydratePublishedBoard(name) {
         const rating = ratingEvents[publishedGame.id]?.[String(slot.id)];
         return {
           position: Number(slot.position || 0), team: Number(slot.team || 0),
-          userType: slot.userType || null, account,
+          userType: slot.userType || null, account, nickname: slot.nickname || slot.name,
           elo: rating && Number.isFinite(Number(rating.elo)) ? Number(rating.elo) : null,
           eloDelta: rating && Number.isFinite(Number(rating.eloDelta)) ? Number(rating.eloDelta) : null
         };
@@ -1087,6 +1088,30 @@ function getNumericGlobalRank(account) {
   return Number.isFinite(rank) ? rank : null;
 }
 
+function buildGlobalNicknameIndex(accounts) {
+  const index = new Map();
+  for (const account of accounts) {
+    if (account.bot || !(account.mainPublicKey || account.publicKeys.size)) continue;
+    for (const name of [account.name, ...account.names.keys()]) {
+      const key = String(name || "").trim().toLowerCase();
+      if (!key) continue;
+      if (!index.has(key)) index.set(key, account);
+      else if (index.get(key) !== account) index.set(key, null);
+    }
+  }
+  return index;
+}
+
+function getModdedMatchRankAccount(player) {
+  const account = player.account;
+  if (!account || account.bot || isBannedAccount(account) || account.mainPublicKey || account.publicKeys?.size) {
+    return account;
+  }
+  const key = String(player.nickname || account.name || "").trim().toLowerCase();
+  const match = globalAccountsByNickname.get(key);
+  return getNumericGlobalRank(match) ? match : account;
+}
+
 function getPlayerPowerPercent(account) {
   const totalRankedPlayers = globalRankMap.size;
   const rank = getNumericGlobalRank(account);
@@ -1101,7 +1126,7 @@ function getPlayerPowerLabel(account) {
   return `${getPlayerPowerPercent(account)}%`;
 }
 
-function getTeamStrengthPercent(team) {
+function getTeamStrengthPercent(team, rankAccount = (player) => player.account) {
   if (Number.isFinite(team.ratingExpected)) return Math.round(team.ratingExpected * 100);
   const totalRankedPlayers = globalRankMap.size;
   if (!totalRankedPlayers || !team.players.length) {
@@ -1109,7 +1134,7 @@ function getTeamStrengthPercent(team) {
   }
 
   const strengthScore = team.players.reduce((total, player) => {
-    const rank = getNumericGlobalRank(player.account);
+    const rank = getNumericGlobalRank(rankAccount(player));
     if (!rank) {
       return total + 0.5;
     }
@@ -2288,12 +2313,12 @@ function parseOptionalNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
-function getMatchTeamStrengths(game) {
+function getMatchTeamStrengths(game, rankAccount) {
   return (game.teams || [])
     .filter((team) => Array.isArray(team.players) && team.players.length)
     .map((team) => ({
       team,
-      strength: getTeamStrengthPercent(team),
+      strength: getTeamStrengthPercent(team, rankAccount),
       userType: getNormalizedTeamUserType(game, team)
     }));
 }
@@ -2919,7 +2944,10 @@ function renderMatchup(game, options = {}) {
     currentGameKey = "",
     showTeamStrength = true
   } = options;
-  const entries = getMatchTeamStrengths(game);
+  const rankAccount = variant === "inline-power" && game.mods?.length
+    ? getModdedMatchRankAccount
+    : (player) => player.account;
+  const entries = getMatchTeamStrengths(game, rankAccount);
   const teams = entries.map(({ team }) => team);
   const isDuel = teams.length === 2 && teams.every((team) => team.players.length === 1);
   const showTeamStrengthLabel = showTeamStrength && !isDuel;
@@ -2998,9 +3026,11 @@ function renderMatchup(game, options = {}) {
               ? getAccountExpandKey(player.account)
               : "";
             const isHighlighted = accountKey && accountKey === highlightedAccountKey;
-            const rank = variant === "inline-power" ? getNumericGlobalRank(player.account) : null;
-            const playerPower = rank ? getPlayerPowerPercent(player.account) : null;
-            const tooltipStats = variant === "inline-power" ? getPlayerTooltipStats(player.account, rank, playerPower) : [];
+            const rankedAccount = rankAccount(player);
+            const rank = variant === "inline-power" ? getNumericGlobalRank(rankedAccount) : null;
+            const playerPower = rank ? getPlayerPowerPercent(rankedAccount) : null;
+            const tooltipStats = variant === "inline-power" ? getPlayerTooltipStats(rankedAccount, rank, playerPower) : [];
+            if (tooltipStats.length && rankedAccount !== player.account) tooltipStats.push(["Rank matched by", "Nickname"]);
             const description = tooltipStats.map(([name, value]) => `${name}: ${value}`).join(". ");
             const descriptionAttr = description ? ` aria-description="${escapeHtml(description)}"` : "";
             const label = renderPlayerLabel(player, descriptionAttr);
@@ -3020,7 +3050,7 @@ function renderMatchup(game, options = {}) {
           .join("");
         if (variant === "inline-power") {
           const fillPercent = isDuel
-            ? getPlayerPowerPercent(team.players[0].account)
+            ? getPlayerPowerPercent(rankAccount(team.players[0]))
             : showTeamStrengthLabel ? strengthPercent : null;
           const hasPowerFill = Number.isFinite(fillPercent);
           const barPercent = hasPowerFill ? Math.max(0, Math.min(100, fillPercent)) : 0;
@@ -3857,6 +3887,7 @@ function render() {
     updateStatusText([]);
     leaderboardGameCounts = new Map();
     globalRankMap = new Map();
+    globalAccountsByNickname = new Map();
     globalTooltipAccounts = new Map();
     renderButtons();
     renderSummary([], []);
@@ -3873,6 +3904,7 @@ function render() {
   const globalAccountList = sortAccounts(globalAccounts.values()).filter((account) => !isBannedAccount(account));
   resolveActivePlayerShareKey(globalAccountList);
   globalRankMap = buildGlobalRankMap(globalAccountList);
+  globalAccountsByNickname = buildGlobalNicknameIndex(globalAccountList);
   globalTooltipAccounts = new Map(filterVisibleAccounts(globalAccountList).map(account => [getAccountExpandKey(account), account]));
 
   leaderboardGameCounts = new Map(Object.entries(leaderboardData.leaderboards)

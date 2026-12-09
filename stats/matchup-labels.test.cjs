@@ -101,3 +101,43 @@ test('team matches and multiplayer FFA retain their team strength labels', () =>
     }
   }
 });
+
+test('modded match chips use a unique ranked nickname when the replay slot has no key', () => {
+  const fixture = vm.createContext({
+    URLSearchParams,
+    getNormalizedTeamUserType: (_, team) => team.userType,
+    getTeamToneClass: () => 'tone',
+    getAccountExpandKey: account => account.mainPublicKey || account.name,
+    isBannedAccount: account => Boolean(account.banned),
+    escapeHtml: value => String(value).replaceAll('"', '&quot;'),
+    globalRankMap: new Map([['kt-key', 1], ['chef-key', 2]]),
+    globalTooltipAccounts: new Map()
+  });
+  vm.runInContext(
+    source.slice(source.indexOf('function getNumericGlobalRank('), source.indexOf('function getTeamStrengthToneClass('))
+    + source.slice(source.indexOf('function getMatchTeamStrengths('), source.indexOf('function renderMegaWinStar('))
+    + source.slice(source.indexOf('function getPlayerTooltipStats('), source.indexOf('function getLastUpdateTime(')),
+    fixture
+  );
+  const ranked = (name, key) => ({name, mainPublicKey: key, publicKeys: new Set([key]), names: new Map([[name, 1]]), games: []});
+  const kt = ranked('Kterlo', 'kt-key');
+  const chef = ranked('Chef Polef', 'chef-key');
+  fixture.globalTooltipAccounts.set('kt-key', kt);
+  fixture.globalTooltipAccounts.set('chef-key', chef);
+  fixture.globalAccountsByNickname = fixture.buildGlobalNicknameIndex([kt, chef]);
+  const slots = [kt, chef].map(({name}) => ({nickname:name, account:{name, publicKeys:new Set()}}));
+  const game = {mods: 'Recorded mod', teams: slots.map(player => ({players: [player]}))};
+  const render = (record = game) => fixture.renderMatchup(record, {variant:'inline-power', linkToLeaderboard:true});
+  const html = render();
+  assert.match(html, /Rank: #1/);
+  assert.match(html, /Rank: #2/);
+  assert.match(html, /Rank matched by: Nickname/);
+  assert.match(html, /--team-power-fill: 100%/);
+  assert.doesNotMatch(render({...game, mods: ''}), /Rank: #/);
+  slots[0].account.publicKeys.add('different-id');
+  assert.doesNotMatch(render(), /Rank: #1/);
+  slots[0].account.publicKeys.clear();
+  fixture.globalAccountsByNickname = fixture.buildGlobalNicknameIndex([kt, chef, ranked('kterlo', 'other-key')]);
+  assert.doesNotMatch(render(), /Rank: #1/);
+  assert.match(render(), /Rank: #2/);
+});

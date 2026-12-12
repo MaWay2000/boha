@@ -70,7 +70,7 @@ test('Global bans and rating exclusions propagate to every board identity', asyn
     '2v2': {players: [{id: 'flag', elo: 2200}, {id: 'rating', elo: 2300}, {id: 'category-only', elo: -2100}, {id: 'safe', elo: 0}], gameIds: []},
   }, games: []};
   const f = fixture({publishedLoader: {async load() {return {changed: true, payload};}}},
-    ['ensureLeaderboardData', 'hydratePublishedBoard', 'isKnownBotName', 'isCrashedPublishedGame']);
+    ['ensureLeaderboardData', 'hydratePublishedBoard', 'isKnownBotName', 'isCrashedPublishedGame', 'isBotPracticeGame']);
   f.KNOWN_BOT_NAMES = new Set();
   await f.ensureLeaderboardData();
   assert.equal(f.mainLiveAvailable, true, 'Same-origin local data is an available host source');
@@ -91,7 +91,7 @@ test('publicly omitted profiles stay absent while historical slots and known pro
     '2v2': {players: [], gameIds: ['one', 'two']},
   }, games};
   const f = fixture({leaderboardData: payload, KNOWN_BOT_NAMES: new Set()},
-    ['hydratePublishedBoard', 'isKnownBotName', 'isCrashedPublishedGame', 'filterVisibleAccounts']);
+    ['hydratePublishedBoard', 'isKnownBotName', 'isCrashedPublishedGame', 'isBotPracticeGame', 'filterVisibleAccounts']);
   const board = f.hydratePublishedBoard('2v2');
   assert.deepEqual(Array.from(board.accounts.keys()), ['known']);
   assert.equal(board.accounts.get('known').discounted, true);

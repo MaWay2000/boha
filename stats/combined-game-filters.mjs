@@ -2,11 +2,11 @@ import {withLoading} from './loading-screen.mjs';
 import {createPublishedLoader as createBaseLoader} from './published-loader.mjs?v=20261121-host-sync-1#base';
 import {
   calculatePersonalRatings, CURRENT_SETTINGS, mountPersonalRatings as mountBaseRatings
-} from './personal-ratings.mjs?v=20261204-styled-tooltips#base';
+} from './personal-ratings.mjs?v=20261212-bot-practice#base';
 import {
   appendLeaderboardSelection, buildCombinedLeaderboard, countCombinedResults,
   normalizeLeaderboardSelection, toggleLeaderboardSelection
-} from './leaderboard-selection.mjs';
+} from './leaderboard-selection.mjs?v=20261212-bot-practice';
 
 const combinedName = 'Combined';
 const categoryParam = 'gameCategory';

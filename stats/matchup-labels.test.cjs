@@ -12,7 +12,7 @@ const context = vm.createContext({
   getPlayerPowerLabel: account => `${account.power}%`,
   getPlayerPowerPercent: account => account.power,
   getNumericGlobalRank: account => Number.isFinite(account?.power) ? 1 : null,
-  globalTooltipAccounts: new Map([['winner0', {elo: 1824.52, games: Array(10), winCount: 7}]]),
+  globalTooltipAccounts: new Map([['winner0', {elo: 1824.52, games: Array(10).fill({}), winCount: 7}]]),
   getAccountExpandKey: account => account.name,
   getAccountDisplayStats: account => ({wins: account.winCount}),
   formatRecordPercentage: (wins, games) => `${Math.round(100 * wins / games)}%`,

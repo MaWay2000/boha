@@ -3,7 +3,7 @@ import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261206-unit-details";
-import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261204-styled-tooltips";
+import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261212-bot-practice";
 import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261120-stock-routing-1';
 import modCatalog from '../mods/catalog.mjs?v=20261204-verified-archives';
 
@@ -15,7 +15,7 @@ const publishedLoader = createPublishedLoader(publishedLoaderOptions);
 const INITIAL_PLAYER_LIMIT = 100;
 const PLAYER_LIMIT_STEP = 100;
 const INITIAL_MATCH_LIMIT = 30;
-const KNOWN_BOT_NAMES = new Set(["wave", "generic", "da_bot", "scavengers"]);
+const KNOWN_BOT_NAMES = new Set(["wave", "wave bot", "survival mod", "generic", "da_bot", "scavengers"]);
 const MATCH_LIMIT_STEP = 50;
 const PLAYER_GAME_LIMIT = 20;
 const PLAYER_GAME_STEP = 50;
@@ -385,6 +385,7 @@ function hydratePublishedBoard(name) {
   // Public exports omit banned profiles but retain their historical match slots.
   // Global is the authoritative identity list; slots must not recreate omitted profiles.
   const globalPlayers = leaderboardData?.leaderboards?.Global?.players;
+  const globalBotIds = new Set((globalPlayers || []).filter((player) => player.bot === true).map((player) => String(player.id)));
   const visibleGlobalIds = Array.isArray(globalPlayers)
     ? new Set(globalPlayers.filter((player) => !isBannedAccount(player) && !bannedAccountIds.has(String(player.id))).map((player) => String(player.id)))
     : null;
@@ -396,7 +397,8 @@ function hydratePublishedBoard(name) {
     publicKeys: new Set(player.publicKeys || []),
     name: player.name || "Unknown",
     names: new Map(Object.entries(player.names || { [player.name || "Unknown"]: 1 })),
-    bot: isKnownBotName(player.name),
+    bot: player.bot === true || globalBotIds.has(String(player.id))
+      || (!player.mainPublicKey && !player.publicKeys?.length && isKnownBotName(player.name)),
     games: [],
     elo: Number(player.elo || 1500),
     winCount: Number(player.wins || 0),
@@ -417,7 +419,8 @@ function hydratePublishedBoard(name) {
         if (!account) {
           account = {
             mainPublicKey: null, publicKeys: new Set(), name: slot.name || "Unknown",
-            names: new Map([[slot.name || "Unknown", 1]]), bot: isKnownBotName(slot.name), games: [],
+            names: new Map([[slot.name || "Unknown", 1]]),
+            bot: globalBotIds.has(String(slot.id)) || isKnownBotName(slot.name), games: [],
             elo: 1500, winCount: 0, loseCount: 0, drawCount: 0, totalKills: 0, discounted: true,
             banned: bannedAccountIds.has(String(slot.id)) || !isPublishedAccount(slot.id)
           };
@@ -454,15 +457,46 @@ function hydratePublishedBoard(name) {
         players: slots.filter((slot) => ["winner", "loser", "contender"].includes(slot.userType)),
         teams
       };
+      game.botPractice = isBotPracticeGame(game);
+      if (game.botPractice) {
+        for (const slot of game.players) {
+          slot.elo = null;
+          slot.eloDelta = null;
+        }
+      }
       slots.forEach((slot) => slot.account.games.push(game));
       return game;
     });
+  const minimumGames = leaderboardData.resultPolicy?.minimumGamesForRating;
+  const resultFields = { winner: "winCount", loser: "loseCount", contender: "drawCount" };
+  for (const account of accounts.values()) {
+    if (!account.games.some((game) => game.botPractice)) continue;
+    const competitive = { winCount: 0, loseCount: 0, drawCount: 0 };
+    for (const game of new Set(account.games)) {
+      if (game.botPractice) continue;
+      const field = resultFields[game.players.find((slot) => slot.account === account)?.userType];
+      if (field) competitive[field]++;
+    }
+    // Older publications differ in whether they already exclude bot outcomes.
+    for (const field of Object.keys(competitive)) account[field] = Math.min(account[field], competitive[field]);
+    if (Number.isFinite(minimumGames) && account.winCount + account.loseCount + account.drawCount < minimumGames) {
+      account.discounted = true;
+    }
+  }
   // Known Global identities may have provisional results in another board.
   // Unknown/omitted identities remain in historical slots, outside public profile maps.
   for (const id of accounts.keys()) {
     if (!listedAccountIds.has(id) && (visibleGlobalIds === null || !visibleGlobalIds.has(id))) accounts.delete(id);
   }
   return { accounts, games };
+}
+
+function isBotPracticeGame(game) {
+  if (!game.players.some((slot) => slot.account.bot)) return false;
+  const humanSides = new Set(game.players
+    .filter((slot) => !slot.account.bot)
+    .map((slot) => game.alliancesType ? slot.team : slot.position));
+  return humanSides.size < 2;
 }
 
 function getRatingBoard(name) {
@@ -1216,6 +1250,7 @@ function shouldTreatAllTeamsLostAsDraw(game) {
 }
 
 function getNormalizedTeamUserType(game, team) {
+  if (game.botPractice) return "neutral";
   if (shouldTreatAllTeamsLostAsDraw(game) && Array.isArray(team?.players) && team.players.length) {
     return "neutral";
   }
@@ -1233,7 +1268,7 @@ function getAccountDisplayStats(account) {
   }
 
   const crashCount = (account.games || []).reduce(
-    (count, game) => count + (shouldTreatAllTeamsLostAsDraw(game) ? 1 : 0),
+    (count, game) => count + (!game.botPractice && shouldTreatAllTeamsLostAsDraw(game) ? 1 : 0),
     0
   );
   const displayStats = {
@@ -1248,6 +1283,7 @@ function getAccountDisplayStats(account) {
 }
 
 function getPlayerGameOutcome(game, account) {
+  if (game.botPractice) return { label: "Vs bots", className: "is-neutral" };
   const slot = game.players.find((playerSlot) => playerSlot.account === account)
     || (game.slots || []).find((playerSlot) => playerSlot.account === account);
   if (shouldTreatAllTeamsLostAsDraw(game) && slot?.userType === "loser") {
@@ -1638,6 +1674,7 @@ function getAccountEloHistory(account) {
 
 function getCurrentWinStreak(account) {
   const games = [...(account?.games || [])]
+    .filter((game) => !game.botPractice)
     .sort((left, right) => Number(right.endDate || 0) - Number(left.endDate || 0));
   let streak = 0;
   for (const game of games) {
@@ -1695,6 +1732,7 @@ function filterRecentlyActiveAccounts(accountList, gameList = []) {
 
 function getRecentPlayerTrend(account, limit = 10) {
   const games = [...(account?.games || [])]
+    .filter((game) => !game.botPractice)
     .sort((left, right) => Number(right.endDate || 0) - Number(left.endDate || 0))
     .slice(0, limit);
   const wins = games.filter((game) => getPlayerGameOutcome(game, account).label === "Won").length;
@@ -1893,6 +1931,7 @@ function renderProfileComparisonLinks(account, items, emptyLabel) {
 
 function renderComparisonForm(account, limit = 8) {
   const outcomes = [...account.games]
+    .filter((game) => !game.botPractice)
     .sort((left, right) => Number(right.endDate || 0) - Number(left.endDate || 0))
     .slice(0, limit)
     .map((game) => getPlayerGameOutcome(game, account));
@@ -2228,6 +2267,7 @@ function renderPlayerProfile(account) {
     .sort((left, right) => Number(right.endDate || 0) - Number(left.endDate || 0));
   const currentWinStreak = getCurrentWinStreak(account);
   const recentOutcomes = recentGames
+    .filter((game) => !game.botPractice)
     .slice(0, 10)
     .map((game) => getPlayerGameOutcome(game, account));
   const favoriteMaps = getCountedFavorites(account.games.map((game) => game.mapName));
@@ -2914,7 +2954,7 @@ function getPlayerTooltipStats(account, rank, strength) {
     // The rating scale centers on the starting ELO of 1500.
     stats.push(["ELO", elo.toFixed(2), toHue((elo - 1200) / 6)]);
   }
-  const games = globalAccount.games.length;
+  const games = globalAccount.games.filter((game) => !game.botPractice).length;
   if (games) {
     const winRate = formatRecordPercentage(getAccountDisplayStats(globalAccount).wins, games);
     stats.push(["Games", games.toLocaleString(), "activity"]);

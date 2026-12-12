@@ -76,13 +76,13 @@ export function calculatePersonalRatings(board, input, performance = {}) {
         ratingIneligible: !visible.has(account) || Boolean(account.bot || account.banned) || !(account.mainPublicKey || account.publicKeys?.size),
         discounted: !visible.has(account) || Boolean(account.bot || account.banned)
           || !(account.mainPublicKey || account.publicKeys?.size)
-          || account.games.length < settings.minimumGames });
+          || account.games.filter((game) => !game.botPractice).length < settings.minimumGames });
     }
     return copies.get(account);
   }
   const accounts = new Map([...board.accounts].map(([id, account]) => [id, copyAccount(account)]));
   const games = board.games.map(original => {
-    const slots = original.slots.map(slot => ({ ...slot, account: copyAccount(slot.account), elo: settings.base, eloDelta: null }));
+    const slots = original.slots.map(slot => ({ ...slot, account: copyAccount(slot.account), elo: original.botPractice ? null : settings.base, eloDelta: null }));
     const teams = new Map();
     for (const slot of slots) {
       const key = original.alliancesType ? slot.team : slot.position;
@@ -103,6 +103,7 @@ export function calculatePersonalRatings(board, input, performance = {}) {
   let ratedGames = 0;
   for (const game of [...games].sort((a, b) => (settings.algorithm === 'maway-beta3'
     ? a.startDate - b.startDate : a.endDate - b.endDate || a.startDate - b.startDate) || String(a.id).localeCompare(String(b.id)))) {
+    if (game.botPractice) continue;
     for (const slot of game.slots) slot.elo = slot.account.elo;
     const sizes = game.teams.map(team => team.players.length).filter(Boolean);
     if (game.cheated || game.crashed || game.duration < settings.minimumMinutes * 60000 || !sizes.length

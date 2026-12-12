@@ -37,6 +37,7 @@ export function buildCombinedLeaderboard(publication, selection) {
 export function countCombinedResults(games) {
   const resultFields = { winner: "winCount", loser: "loseCount", contender: "drawCount" };
   for (const game of games) {
+    if (game.botPractice) continue;
     const counted = new Set();
     for (const { account, userType } of game.players) {
       if (counted.has(account)) continue;

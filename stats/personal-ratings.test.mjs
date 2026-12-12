@@ -36,6 +36,20 @@ test("preview leaves published ratings, outcomes and source objects untouched", 
   assert.equal(preview.accounts.get("a").games[0], preview.games[0]);
 });
 
+test("bot practice stays in history without qualifying players or changing ELO", () => {
+  const { board, game } = fixture();
+  const practice = game("practice", 20, ["loser", "winner"]);
+  practice.botPractice = true;
+  board.games.push(practice);
+  const eligible = calculatePersonalRatings(board, options({ minimumGames: 1 }));
+  assert.equal(eligible.ratedGames, 1);
+  assert.equal(eligible.accounts.get("a").elo, 1510);
+  assert.equal(eligible.games[1].slots[0].eloDelta, null);
+  assert.equal(eligible.accounts.get("a").games.length, 2);
+  const provisional = calculatePersonalRatings(board, options({ minimumGames: 2 }));
+  assert.equal(provisional.accounts.get("a").discounted, true);
+});
+
 test("replay ordering is chronological, with a deterministic tie break", () => {
   const { board, game } = fixture();
   const second = game("second", 20, ["loser", "winner"]);

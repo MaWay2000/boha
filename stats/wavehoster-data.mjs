@@ -25,7 +25,8 @@ export function combineRulesets(snapshot) {
   }));
   rows.sort((a, b) => b.wins - a.wins || (b.bestScore ?? -Infinity) - (a.bestScore ?? -Infinity) || compareNames(a, b));
   return {id: 'all', players: rows, matches: snapshot.games.length,
-    confirmed: snapshot.games.filter(game => game.status === 'confirmed').length};
+    confirmed: snapshot.games.filter(game => game.status === 'confirmed' ||
+      (game.status === 'stats-only' && ['winner','loser'].includes(refugeResult(game)?.result))).length};
 }
 
 function compareNames(a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }
@@ -63,14 +64,16 @@ function combineBuilds(groups, gamesByGroup) {
   })).sort((a, b) => (b.modVersion || 0) - (a.modVersion || 0) || b.firstPlayed.localeCompare(a.firstPlayed));
 }
 
+const refuge = 'Last Refuge - Mission 1';
+
 function rankModReleases(family, gamesByGroup) {
   const waveDefense = family.name === 'Wave-Defense';
   const latestWins = new Map();
   const groups = family.groups.map(group => {
     const hash = group.mods.length === 1 ? group.mods[0] : undefined;
-    const modVersion = waveDefense && (Number.isSafeInteger(group.modVersion) && group.modVersion > 0
-      ? group.modVersion : waveDefenseVersions.get(hash)) || undefined;
-    const version = waveDefense ? modVersion : factionsReleaseOrder.get(hash);
+    const modVersion = (waveDefense || family.name === refuge) && (Number.isSafeInteger(group.modVersion) && group.modVersion > 0
+      ? group.modVersion : waveDefense && waveDefenseVersions.get(hash)) || undefined;
+    const version = family.name === 'FactionsMod' ? factionsReleaseOrder.get(hash) : modVersion;
     const replayWins = new Map();
     for (const game of gamesByGroup.get(group.id) || []) {
       const hostWin = waveDefense && game.status === 'stats-only' && waveResult(game)?.result === 'winner';
@@ -151,7 +154,29 @@ export function rankAllMods(snapshot, medals) {
   return group;
 }
 
+// The solo host records checkpoint progress even when replay analysis is pending.
+// Only a matching replay-verified participant can receive a ranked result.
+export function refugeResult(game) {
+  if (!/^LastRefuge[1-9]\d{0,4}$/.test(game.map) || game.participants?.length !== 1) return null;
+  const player = game.participants[0];
+  const match = /^refuge:(held|left|timeout|lost):(Start|Alpha|Bravo|Charlie|Delta|Base):(\d{1,3})$/.exec(player.resultReason);
+  if (!match) return null;
+  const [, reason, stage, waves] = match;
+  const won = reason === 'held';
+  if ((won && (stage !== 'Base' || game.durationMilliseconds < 1800000)) || (stage !== 'Base' && waves !== '0')) return null;
+  const result = won ? 'winner' : 'loser';
+  const verified = game.modsVerified === true && ['stats-only','confirmed'].includes(game.status) && player.result === result;
+  if (!verified && (!['pending','unknown'].includes(game.status) || player.result != null)) return null;
+  const progress = stage === 'Base' ? (waves === '0' ? 'Base' : 'Wave ' + waves) : stage === 'Start' ? 'Start' : 'LZ ' + stage;
+  const outcome = {held:'Victory', left:'Left', timeout:'Time expired', lost:'Defeated'}[reason];
+  const status = game.status === 'pending' ? 'Pending' : 'Unranked';
+  return {result:verified ? result : 'unknown', label:(verified ? outcome : status) + ' · ' + progress,
+    title: 'Host recorded “' + outcome + '”. Last checkpoint reached was ' + stage + '.' +
+      (verified ? ' The mission log matches this replay and mod.' : ' No ranking credit.')};
+}
+
 export function participantResult(game, player) {
+  if (game.status === 'stats-only' && game.participants?.[0] === player) return refugeResult(game)?.result || 'unknown';
   if (game.status === 'confirmed') return ['winner', 'loser', 'contender'].includes(player.result) ? player.result : 'unknown';
   if (game.status === 'unknown' && game.modsVerified === true && player.result === 'loser' && player.resultReason === 'departure' &&
       typeof game.durationMilliseconds === 'number' && Number.isFinite(game.durationMilliseconds) &&
@@ -168,7 +193,7 @@ export function recordedDeparture(game, player) {
 }
 
 export function matchResults(game) {
-  const wave = waveResult(game);
+  const wave = refugeResult(game) || waveResult(game);
   if (wave) return [wave];
   const labels = {winner: 'Win', loser: 'Lost', contender: 'Draw'};
   const players = (game.participants || []).filter(player =>
@@ -239,7 +264,8 @@ export function combineModNames(snapshot) {
     const maps = new Map();
     for (const game of games) maps.set(game.map, (maps.get(game.map) || 0) + 1);
     const map = [...maps].sort((a, b) => b[1] - a[1])[0]?.[0] || 'Custom mod';
-    const name = group.mods.length || group.isMapMod === true ? (map === 'BOHA-Wave-Defense' ? 'Wave-Defense' : map) : 'Unmodded';
+    const mission = group.label === refuge && group.mods.length === 1 && map === 'LastRefuge' + group.modVersion;
+    const name = mission ? refuge : group.mods.length || group.isMapMod === true ? (map === 'BOHA-Wave-Defense' ? 'Wave-Defense' : map) : 'Unmodded';
     if (!families.has(name)) families.set(name, {name, groups: [], games: []});
     const family = families.get(name);
     family.groups.push(group);
@@ -247,7 +273,7 @@ export function combineModNames(snapshot) {
     ids.set(group.id, 'mod:' + name);
   }
   const groups = [...families.values()].map(family => ({
-    ...(['Wave-Defense', 'FactionsMod'].includes(family.name) ? rankModReleases(family, gamesByGroup) :
+    ...(['Wave-Defense', 'FactionsMod', refuge].includes(family.name) ? rankModReleases(family, gamesByGroup) :
       {...combineRulesets(family), builds: combineBuilds(family.groups, gamesByGroup)}),
     id: 'mod:' + family.name, name: family.name,
     groupIds: family.groups.map(group => group.id)

@@ -599,7 +599,7 @@
         modalFrame.classList.remove("is-ready");
         modal.hidden = false;
         document.body.classList.add("replay-analyzer-modal-open");
-        modalFrame.src = `replay-analyzer.html?v=20261204-award-tooltips-1&replay=${encodeURIComponent(pendingReplayUrl)}`;
+        modalFrame.src = `replay-analyzer.html?v=20261215-modal-actions&replay=${encodeURIComponent(pendingReplayUrl)}`;
         modalFrame.focus();
       }
 
@@ -865,8 +865,10 @@
           }
 
           const placeModalActions = () => {
-            if (summaryGrid.children.length < 4) {
-              return false;
+            if (summaryGrid.contains(modalActions)) return;
+            if (!summaryGrid.querySelector(".replay-summary-card")) {
+              analyzerActions?.append(modalActions);
+              return;
             }
 
             const sourceCard = Array.from(
@@ -896,19 +898,13 @@
             }
 
             summaryGrid.append(modalActions);
-            return true;
           };
 
-          if (!placeModalActions()) {
-            const placementDeadline = Date.now() + 30000;
-            const retryModalActionPlacement = () => {
-              if (placeModalActions() || Date.now() >= placementDeadline || modal.hidden) {
-                return;
-              }
-              window.setTimeout(retryModalActionPlacement, 100);
-            };
-            window.setTimeout(retryModalActionPlacement, 100);
-          }
+          // Replay models can take longer than 30 seconds to load. Follow each summary rebuild.
+          const observer = new MutationObserver(placeModalActions);
+          observer.observe(summaryGrid, { childList: true });
+          frameDocument.defaultView.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+          placeModalActions();
         }
       });
 

@@ -2,6 +2,17 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "id": "2026-12-16-research-timing",
+      "date": "2026-12-16",
+      "category": "Leaderboards",
+      "title": "⚡ How fast do you start your next research?",
+      "text": "Every second counts! You can now see how quickly a player selects their next research after the previous one finishes.\n\nOpen any player profile in Leaderboards and click AVG RESEARCH to explore the new research timing chart.\n\n• 0 seconds — Instant research switch.\n• Positive seconds — Time taken to select the next research.\n• Negative seconds — Due to a lag-related game bug, Warzone 2100 can accept the next research order up to 0.9 seconds before the current research finishes. Some experienced players take full advantage of this timing, consistently starting their next research early and virtually eliminating downtime between research projects. Over the course of a match, these fractions of a second can add up to a significant research advantage.\n\nSee how consistently top players keep their research labs busy and compare their reaction times with yours!\n\nTiming is based on recorded replay events and may be affected by network latency.",
+      "link": {
+        "label": "Open Leaderboards",
+        "href": "index.html?tab=leaderboards"
+      }
+    },
+    {
       "id": "2026-11-17-live-leaderboards-matches",
       "date": "2026-11-17",
       "category": "Leaderboards",

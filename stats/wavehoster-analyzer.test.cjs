@@ -190,25 +190,18 @@ test('saved Arc results match a unique human name when the detail API is unavail
   assert.ok(extraction.players.every(player => player.summary === null));
 });
 
-test('BOHA-hosted Wave-Defense replays load public battlefield telemetry', async () => {
-  const game = {...wave.games[0], id: 'boha-B5-20261201_025318_multiplay_p13', status: 'stats-only', modsVerified: true};
-  const engineAnalysis = {extended: {tacticalReplay: {exactObjectPositions: true, positionFrames: [{time: 0, droids: [], structures: []}]}}};
-  const {load, calls} = runner({wavePayload: {...wave, games: [game]}, battlefield: {replaySha256: hash, engineAnalysis}});
-  const result = await load(hash, '');
-  assert.equal(result.engineAnalysis, engineAnalysis);
-  assert.equal(result.usesPublicBattlefield, true);
-  assert.ok(calls.every(url => !url.includes('/matches/')));
-});
-
-test('BOHA-hosted Last Refuge replays load public battlefield telemetry', async () => {
-  const game = {...wave.games[0], id: 'boha-D6-20261215_163729_multiplay_p13', status: 'stats-only', modsVerified: true};
-  const engineAnalysis = {extended: {tacticalReplay: {exactObjectPositions: true, positionFrames: [{time: 0, droids: [], structures: []}]}}};
-  const {load, calls} = runner({wavePayload: {...wave, games: [game]}, battlefield: {replaySha256: hash, engineAnalysis}});
-  const result = await load(hash, '');
-  assert.equal(result.engineAnalysis, engineAnalysis);
-  assert.equal(result.usesPublicBattlefield, true);
-  assert.ok(calls.every(url => !url.includes('/matches/')));
-});
+for (const id of ['boha-B5-20261201_025318_multiplay_p13', 'boha-D6-20261215_163729_multiplay_p13', 'future:mod/α?round=3']) {
+  test(`published replay ${id} loads battlefield data by checksum`, async () => {
+    const game = {...wave.games[0], id, status: 'stats-only', modsVerified: true};
+    const engineAnalysis = {extended: {tacticalReplay: {exactObjectPositions: true, positionFrames: [{time: 0, droids: [], structures: []}]}}};
+    const {load, calls} = runner({wavePayload: {...wave, games: [game]}, battlefield: {replaySha256: hash, engineAnalysis}});
+    const result = await load(hash, '');
+    assert.equal(result.engineAnalysis, engineAnalysis);
+    assert.equal(result.usesPublicBattlefield, true);
+    assert.ok(result.replayUrl.endsWith('/replays/' + hash));
+    assert.ok(calls.every(url => !url.includes('/matches/') && !url.includes(id)));
+  });
+}
 
 test('published Arc matches load exact positions without requesting private match details', async () => {
   const game = {...wave.games[0], status: 'confirmed', modsVerified: true,

@@ -643,8 +643,8 @@
             const directUrl = /^\d{8}_\d{6}_\d+$/.test(game.id)
               ? `https://api.wavehoster.net/v1/replays/${game.id}`
               : `https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/api/v1/replays/${game.replaySha256}`;
-            hasPublicArcBattlefield = Boolean(game.modsVerified) && ["confirmed", "stats-only"].includes(game.status)
-              && /^(?:\d{8}_\d{6}_\d+|boha-[BD][1-9]\d{0,2}-\d{8}_\d{6}_multiplay_p\d{1,2})$/.test(game.id);
+            hasPublicArcBattlefield = game.modsVerified === true && ["confirmed", "stats-only"].includes(game.status)
+              && typeof game.id === "string" && game.id.trim().length > 0;
             match = {id: game.matchId, replay_sha256: game.replaySha256,
               started_at: game.startedAt, replay_url: directUrl, players: []};
           }

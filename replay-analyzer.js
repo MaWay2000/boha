@@ -1583,23 +1583,31 @@
     };
   }
 
-  function parseMapOilSites(entries) {
+  function parseMapOilSites(entries, scenery = []) {
     const sites = [];
-    const add = (id, name, position) => {
-      if (String(name).toLowerCase() !== "oilresource" || !Array.isArray(position)) return;
+    const add = (id, name, position, rotation = 0) => {
+      if (typeof name !== "string" || !name || !Array.isArray(position)) return;
       const x = Number(position[0]) / 128, y = Number(position[1]) / 128;
-      if (Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < 65536 && y < 65536)
+      if (!(x >= 0 && y >= 0 && x < 65536 && y < 65536)) return;
+      if (name.toLowerCase() === "oilresource") {
         sites.push([String(id), x, y]);
+      } else {
+        const angle = Number(Array.isArray(rotation) ? rotation[0] : rotation);
+        scenery.push({ name, x, y, angle: Number.isFinite(angle) ? angle * Math.PI / 32768 : 0 });
+      }
     };
     if (entries.has("feature.json")) {
       const data = JSON.parse(textDecoder.decode(entries.get("feature.json")));
-      Object.entries(data).forEach(([id, feature]) => add(id, feature.name, feature.position));
+      for (const [key, feature] of Object.entries(data.features ?? data)) {
+        if (feature) add(feature.id ?? key, feature.name, feature.position, feature.rotation);
+      }
     } else if (entries.has("feature.ini")) {
       const text = textDecoder.decode(entries.get("feature.ini"));
       for (const section of text.split(/^\s*\[/m).slice(1)) {
         const name = /^name\s*=\s*(.*?)\s*$/im.exec(section)?.[1];
         const position = /^position\s*=\s*([^\r\n]+)/im.exec(section)?.[1]?.split(",");
-        add(section.split("]")[0], name, position);
+        const rotation = /^rotation\s*=\s*(\d+)/im.exec(section)?.[1];
+        add(section.split("]")[0], name, position, rotation);
       }
     } else if (entries.has("feat.bjo")) {
       const bytes = entries.get("feat.bjo");
@@ -1612,7 +1620,8 @@
           const offset = 12 + i * 76;
           add(view.getUint32(offset + 40, true),
             textDecoder.decode(bytes.subarray(offset, offset + 40)).split("\0")[0],
-            [view.getUint32(offset + 44, true), view.getUint32(offset + 48, true)]);
+            [view.getUint32(offset + 44, true), view.getUint32(offset + 48, true)],
+            view.getUint32(offset + 56, true) * 65536 / 360);
         }
       }
     }
@@ -1635,7 +1644,9 @@
       extraction.embeddedMapArchive,
       new Set(["game.map", "ttypes.ttp", "level.json", ".lev", "feature.json", "feature.ini", "feat.bjo"])
     );
-    extraction.mapOilSites = parseMapOilSites(entries);
+    const scenery = [];
+    extraction.mapOilSites = parseMapOilSites(entries, scenery);
+    Object.defineProperty(extraction, "mapScenery", { value: scenery, configurable: true });
     const terrain = parseEmbeddedMapTerrain(entries);
     if (terrain) {
       Object.defineProperty(extraction, "mapTerrain", {
@@ -1704,7 +1715,9 @@
       new Uint8Array(buffer),
       new Set(["game.map", "ttypes.ttp", "level.json", ".lev", "feature.json", "feature.ini", "feat.bjo"])
     );
-    extraction.mapOilSites = parseMapOilSites(entries);
+    const scenery = [];
+    extraction.mapOilSites = parseMapOilSites(entries, scenery);
+    Object.defineProperty(extraction, "mapScenery", { value: scenery, configurable: true });
     const terrain = parseEmbeddedMapTerrain(entries);
     if (!terrain) {
       throw new Error("The verified map archive does not contain usable terrain.");
@@ -5358,6 +5371,15 @@
   function resetBattlefield3dReplay() {
     battlefield3dGeneration += 1;
     if (!battlefield3d) return;
+    if (battlefield3d.scenery) {
+      battlefield3d.scene.remove(battlefield3d.scenery);
+      battlefield3d.scenery.children.forEach(mesh => {
+        mesh.dispose();
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      });
+      battlefield3d.scenery = null;
+    }
     clearBattlefield3dRoot(battlefield3d.objectRoot);
     clearBattlefield3dEventRoot(battlefield3d.eventRoot);
     battlefield3d.eventMarkers.clear();
@@ -5744,6 +5766,42 @@
     battlefieldView.offsetY -= deltaZ / map.height * rect.height * battlefieldView.scale;
   }
 
+  async function loadBattlefieldScenery(state, root, features) {
+    const { THREE, library } = state;
+    const definitions = await fetchBattlefieldJson("mapmaker/features.json");
+    const models = new Map(Object.values(definitions).map(def => [def.id.toLowerCase(), def]));
+    const placements = new Map();
+    for (const feature of features) {
+      const def = models.get(feature.name.toLowerCase());
+      if (!def?.model) continue;
+      if (!placements.has(def)) placements.set(def, []);
+      placements.get(def).push(feature);
+    }
+    // Batch repeated scenery by model so hundreds of walls and trees share draw calls.
+    await Promise.all([...placements].map(async ([def, objects]) => {
+      const group = await library.buildStructureGroup({ ...def, pies: [def.model] }, 0, def.width, def.breadth);
+      await waitForBattlefieldModelTextures(group);
+      group.updateMatrixWorld(true);
+      group.traverse(part => {
+        if (!part.isMesh) return;
+        if (state.scenery !== root) {
+          part.geometry.dispose();
+          part.material.dispose();
+          return;
+        }
+        const mesh = new THREE.InstancedMesh(part.geometry, part.material, objects.length);
+        const transform = new THREE.Matrix4();
+        objects.forEach(({ x, y, angle }, index) => {
+          transform.makeRotationY(-angle);
+          transform.setPosition(x, battlefield3dHeightAt(x, y) + 0.02, y);
+          mesh.setMatrixAt(index, transform.multiply(part.matrixWorld));
+        });
+        root.add(mesh);
+      });
+    }));
+    if (state.scenery === root) drawBattlefield();
+  }
+
   function drawBattlefield3d() {
     if (!battlefield3d || !battlefieldFrames.length || !battlefieldExtraction
         || battlefieldPanel.hidden || !battlefield3dCanvas) {
@@ -5764,6 +5822,13 @@
         .filter((droid) => !battlefieldObjectWasDestroyed("droid", droid, battlefieldCurrentTime))
       : [];
     ensureBattlefield3dTerrain(state, map);
+    if (!state.scenery && battlefieldStructures.checked && battlefieldExtraction.mapScenery?.length) {
+      state.scenery = new state.THREE.Group();
+      state.scene.add(state.scenery);
+      loadBattlefieldScenery(state, state.scenery, battlefieldExtraction.mapScenery)
+        .catch(error => console.warn("Unable to load map scenery", error));
+    }
+    if (state.scenery) state.scenery.visible = battlefieldStructures.checked;
     const visibleObjectKeys = new Set();
     if (battlefieldStructures.checked) battlefieldOilSites(pair.current).forEach(site => {
       const key = `oil:${site[0]}`;
@@ -6065,6 +6130,13 @@
 
     const projectX = (x) => margin + Math.max(0, Math.min(map.width, Number(x))) / map.width * fieldWidth;
     const projectY = (y) => margin + Math.max(0, Math.min(map.height, Number(y))) / map.height * fieldHeight;
+    if (battlefieldStructures.checked) {
+      const size = Math.max(2, fieldWidth / map.width * 0.85);
+      context.fillStyle = "rgba(45, 37, 28, 0.8)";
+      for (const feature of battlefieldExtraction.mapScenery || []) {
+        context.fillRect(projectX(feature.x) - size / 2, projectY(feature.y) - size / 2, size, size);
+      }
+    }
     if (battlefieldStructures.checked) battlefieldOilSites(pair.current).forEach(site => {
       context.beginPath();
       context.arc(projectX(site[1]), projectY(site[2]), Math.max(3, fieldWidth / map.width * 0.55), 0, Math.PI * 2);

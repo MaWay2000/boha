@@ -37,3 +37,17 @@ test('Azuda seeded oil positions work without static map feature files',()=>{
  assert.equal(c.battlefieldOilSites({oilSites:[[7,30,40]],structures:[]}).length,1);
  assert.equal(c.battlefieldOilSites({structures:[]}).length,0);
 });
+
+test('version 2 map scenery and oil sites use tile coordinates and map rotations', () => {
+  const scenery = [];
+  const data = {version: 2, features: [
+    {id: 1000, name: 'AirTrafficControl', position: [25024, 15680], rotation: [16384]},
+    {id: 1001, name: 'OilResource', position: [1344, 2624]},
+    {id: 1002, name: 'Wall', position: [-1, 0]}
+  ]};
+  const entries = new Map([['feature.json', new TextEncoder().encode(JSON.stringify(data))]]);
+  const sites = context().parseMapOilSites(entries, scenery);
+  assert.deepEqual(Array.from(sites[0]), ['1001', 10.5, 20.5]);
+  assert.equal(scenery.length, 1);
+  assert.deepEqual({...scenery[0]}, {name: 'AirTrafficControl', x: 195.5, y: 122.5, angle: Math.PI / 2});
+});

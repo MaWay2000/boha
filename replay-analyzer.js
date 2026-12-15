@@ -4809,6 +4809,8 @@
     return group;
   }
 
+  const battlefieldSpriteHalfSpan = 0.66;
+
   async function createBattlefieldModelSprite(kind, definition, colour) {
     const library = await loadBattlefieldModelLibrary();
     const { THREE, renderer } = library;
@@ -4834,7 +4836,7 @@
     const box = new THREE.Box3().setFromObject(group);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const span = Math.max(size.x, size.z, 0.5) * 0.66;
+    const span = Math.max(size.x, size.z, 0.5) * battlefieldSpriteHalfSpan;
     const camera = new THREE.OrthographicCamera(-span, span, span, -span, 0.1, 1000);
     camera.position.set(center.x, box.max.y + Math.max(size.x, size.z, 2) * 3, center.z + 0.001);
     camera.up.set(0, 0, -1);
@@ -4995,6 +4997,65 @@
     let direction = Number(value) || 0;
     if (Math.abs(direction) > 360) direction = direction * 360 / 65536;
     return direction * Math.PI / 180;
+  }
+
+  // Some replays give straight scavenger fences near-zero headings even on vertical runs.
+  // Resolve the live neighbours after destruction filtering, including when seeking backwards.
+  function battlefieldWallParts(structures, definitions = battlefieldStructureDefinitions) {
+    const walls = structures.filter(([id]) =>
+      /^(?:Scavenger Horizontal Wall|A0BaBaHorizontalWall)$/i.test(definitions.get(Number(id))?.name)
+    );
+    const tile = (owner, x, y) => owner + ":" + x + ":" + y;
+    const occupied = new Set(walls.map(([, owner, x, y]) => tile(owner, x, y)));
+    const parts = new Map();
+    for (const wall of walls) {
+      const [id, owner, x, y] = wall;
+      const left = occupied.has(tile(owner, x - 1, y));
+      const right = occupied.has(tile(owner, x + 1, y));
+      const up = occupied.has(tile(owner, x, y - 1));
+      const down = occupied.has(tile(owner, x, y + 1));
+      const horizontal = left || right;
+      const vertical = up || down;
+      const segments = [];
+      // At a bend or junction, stop each one-sided arm at the tile centre.
+      if (horizontal) {
+        const half = vertical && left !== right;
+        segments.push({ x: half ? (left ? -0.25 : 0.25) : 0, y: 0, angle: 0, length: half ? 0.5 : 1 });
+      }
+      if (vertical) {
+        const half = horizontal && up !== down;
+        segments.push({ x: 0, y: half ? (up ? -0.25 : 0.25) : 0, angle: Math.PI / 2, length: half ? 0.5 : 1 });
+      }
+      if (!segments.length) {
+        const heading = Number(wall[7]);
+        const angle = heading === 1 || heading === 4 ? Math.PI / 2
+          : heading === 3 ? 0 : battlefieldDirectionRadians(heading);
+        segments.push({ x: 0, y: 0, angle, length: 1 });
+      }
+      parts.set(id, segments);
+    }
+    return parts;
+  }
+
+  function orientBattlefieldWall(THREE, root, parts) {
+    root.rotation.y = 0;
+    const model = root.userData.battlefieldModel;
+    if (!model) return;
+    // Keep the centred model intact. Only junctions need a second instance.
+    const arms = root.userData.wallArms ||= [];
+    parts.forEach((part, index) => {
+      if (!arms[index]) {
+        const arm = new THREE.Group();
+        arm.add(index ? model.clone(true) : model);
+        root.add(arm);
+        arms.push(arm);
+      }
+      const arm = arms[index];
+      arm.position.set(part.x, 0, part.y);
+      arm.rotation.y = -part.angle;
+      arm.scale.x = part.length;
+    });
+    if (arms[1]) arms[1].visible = parts.length === 2;
   }
 
   function battlefieldTerrainColour(tileset, terrainType) {
@@ -5850,10 +5911,13 @@
     let pendingModels = 0;
     let visibleStructures = 0;
     let visibleDroids = 0;
+    const walls = battlefieldWallParts(structures);
     structures.forEach((structure) => {
       if (battlefieldOwnerIsHidden(structure[1])) return;
       visibleStructures += 1;
       const entry = updateBattlefield3dObject(state, "structure", structure);
+      const parts = walls.get(structure[0]);
+      if (parts) orientBattlefieldWall(state.THREE, entry.root, parts);
       visibleObjectKeys.add(entry.objectKey);
       if (entry.modelKey && entry.loadedModelKey !== entry.modelKey
           && entry.failedModelKey !== entry.modelKey) pendingModels += 1;
@@ -6158,6 +6222,7 @@
     let visibleDroids = 0;
     let pendingModels = 0;
     const showDetailedModels = true;
+    const walls = battlefieldWallParts(structures);
 
     structures.forEach((structure) => {
       const player = Number(structure[1]);
@@ -6179,7 +6244,22 @@
       const x = projectX(structure[2]);
       const y = projectY(structure[3]);
       context.globalAlpha = 0.35 + health / 155;
-      if (sprite) {
+      const parts = walls.get(structure[0]);
+      if (sprite && parts) {
+        context.save();
+        context.translate(x, y);
+        context.scale(fieldWidth / map.width, fieldHeight / map.height);
+        for (const part of parts) {
+          context.save();
+          context.translate(part.x, part.y);
+          context.rotate(part.angle);
+          context.scale(part.length, 1);
+          // Match the orthographic sprite camera's padding in tile units.
+          drawBattlefieldPlayerSprite(context, sprite, 0, 0, 2 * battlefieldSpriteHalfSpan, 0, player);
+          context.restore();
+        }
+        context.restore();
+      } else if (sprite) {
         drawBattlefieldPlayerSprite(
           context, sprite, x, y, size,
           battlefieldDirectionRadians(structure[7]), player

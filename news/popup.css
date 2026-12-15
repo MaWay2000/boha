@@ -62,6 +62,12 @@ body.site-news-open { overflow: hidden; }
 .site-news-entry .site-news-link { margin-left: .35em; color: #72e4ff; text-decoration: underline; text-underline-offset: 3px; }
 .site-news-entry .site-news-link:focus-visible { outline: 2px solid #72e4ff; outline-offset: 3px; }
 
+.site-news-image[src="news/images/avg-research.png"] {
+  width: 420px;
+  height: 184px;
+  object-fit: cover;
+  object-position: 54% center;
+}
 .site-news-image { display: block; max-width: 100%; height: auto; margin-top: 16px; border: 1px solid #315967; border-radius: 5px; }
 
 .site-app-shell .topnav-actions > .site-news-button {

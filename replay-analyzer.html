@@ -321,6 +321,23 @@
       white-space: nowrap;
     }
 
+    #replayPublicChat summary { cursor: pointer; font-weight: 700; color: #a4efff; }
+    #replayPublicChat ol {
+      position: relative; overflow: auto; max-height: min(36vh, 320px);
+      margin: 12px 0 0; padding: 0; list-style: none;
+    }
+    #replayPublicChat li {
+      display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: baseline;
+      padding: 7px; border-top: 1px solid #224454; overflow-wrap: anywhere;
+    }
+    #replayPublicChat li[aria-current] { background: #123849; }
+    #replayPublicChat li > :first-child { color: #9dc6d8; font-variant-numeric: tabular-nums; }
+    #replayPublicChat bdi { color: #91eaff; font-weight: bold; margin-right: 6px; }
+    #replayPublicChat button {
+      font: inherit; background: none; border: 0; text-align: left;
+      padding: 0; cursor: pointer; text-decoration: underline;
+    }
+
     .replay-results-section {
       margin-top: 18px;
     }
@@ -2878,6 +2895,11 @@
             </details>
           </article>
 
+          <details class="data-card replay-results-section" id="replayPublicChat" hidden>
+            <summary>Public chat</summary>
+            <ol aria-label="Public in-game messages"></ol>
+          </details>
+
           <article class="data-card replay-results-section" id="replayBattlefieldPanel" hidden>
             <div class="replay-extended-heading replay-battlefield-heading">
               <h3 aria-label="Battlefield">
@@ -3203,7 +3225,7 @@
 
   <script src="site-events.js?v=20261020-3"></script>
   <script src="stats/replay-telemetry.js?v=20261117-arc-events-1"></script>
-  <script src="replay-analyzer.js?v=20261215-wall-connections"></script>
+  <script src="replay-analyzer.js?v=20261216-public-chat"></script>
   <script src="embedded-page.js?v=20260720-1"></script>
 </body>
 </html>

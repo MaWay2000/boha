@@ -6324,6 +6324,7 @@
   }
 
   function drawBattlefield() {
+    syncReplayChat();
     if (battlefield3dIsActive()) {
       drawBattlefield3d();
       return;
@@ -6952,6 +6953,77 @@
     render();
   }
 
+  function publicReplayMessages(extraction) {
+    const records = extraction.endInfo?.bohaPublicChatV1;
+    const duration = extraction.endInfo?.gameTimeElapsed;
+    if (!Array.isArray(records) || records.length > 1000 || !Number.isSafeInteger(duration)) return [];
+    const players = new Map(extraction.players.filter(p => !p.spectator).map(p => [p.index, p.name]));
+    return records.filter(row => row && Object.keys(row).length === 3 &&
+      Number.isSafeInteger(row.timeMs) && row.timeMs >= 0 && row.timeMs <= duration &&
+      Number.isInteger(row.sender) && players.has(row.sender) &&
+      typeof row.text === "string" && row.text.length <= 1024 && row.text.trim())
+      .map(row => ({ timeMs: row.timeMs, name: players.get(row.sender), text: row.text }))
+      .sort((a, b) => a.timeMs - b.timeMs);
+  }
+
+  let chatRows = [];
+  let activeChatRow = -1;
+
+  function syncReplayChat() {
+    if (!chatRows.length) return;
+    let next = activeChatRow;
+    while (next >= 0 && chatRows[next].timeMs > battlefieldCurrentTime) next--;
+    while (next + 1 < chatRows.length && chatRows[next + 1].timeMs <= battlefieldCurrentTime) next++;
+    if (next === activeChatRow) return;
+    chatRows[activeChatRow]?.element.removeAttribute("aria-current");
+    activeChatRow = next;
+    const row = chatRows[next]?.element;
+    if (!row) return;
+    row.setAttribute("aria-current", "time");
+    const list = row.parentElement;
+    if (list.clientHeight && !list.matches(":hover, :focus-within")) {
+      list.scrollTop = row.offsetTop - list.clientHeight / 2;
+    }
+  }
+
+  function renderReplayChat(extraction, canSeek) {
+    const panel = document.getElementById("replayPublicChat");
+    const list = panel.querySelector("ol");
+    list.replaceChildren();
+    const messages = publicReplayMessages(extraction);
+    panel.hidden = !messages.length;
+    panel.open = false;
+    activeChatRow = -1;
+    panel.querySelector("summary").textContent = "Public chat (" + messages.length + ")";
+    chatRows = messages.map(({ timeMs, name, text }) => {
+      const element = document.createElement("li");
+      const seek = canSeek && timeMs <= Number(battlefieldRange.max);
+      const stamp = document.createElement(seek ? "button" : "span");
+      stamp.textContent = formatDuration(timeMs);
+      if (seek) {
+        stamp.type = "button";
+        stamp.title = "Jump to " + stamp.textContent;
+        stamp.addEventListener("click", () => {
+          battlefieldRange.value = String(timeMs);
+          battlefieldRange.dispatchEvent(new Event("input"));
+          battlefieldStage.scrollIntoView({ block: "nearest" });
+        });
+      }
+      const body = document.createElement("span");
+      const author = document.createElement("bdi");
+      author.textContent = name;
+      body.append(author, "  ", text);
+      element.append(stamp, body);
+      list.append(element);
+      return { timeMs, element };
+    });
+    panel.ontoggle = () => {
+      const row = chatRows[activeChatRow]?.element;
+      if (panel.open && row) list.scrollTop = row.offsetTop - list.clientHeight / 2;
+    };
+    if (canSeek) syncReplayChat();
+  }
+
   function renderExtendedAnalysis(extraction) {
     renderExtendedTelemetry(extraction);
     const engineAnalysis = extraction.engineAnalysis;
@@ -6998,6 +7070,7 @@
       }
     }
 
+    renderReplayChat(extraction, previewAvailable);
     researchPanel.hidden = timeline.length === 0;
     if (timeline.length) {
       researchMeta.textContent = `${timeline.length.toLocaleString()} completed topics`;

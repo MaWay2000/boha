@@ -8,7 +8,7 @@ const parts = vm.runInNewContext(code.slice(code.indexOf("  function battlefield
   {normalizeBattlefieldModelName: name => name});
 const library = {
   templateNames: new Map([["Truck", {construct:"Spade1Mk1"}], ["Cobra Repair", {repair:"LightRepair1"}]]),
-  bodyDefs:{}, propDefs:{}, weaponDefs:{}, constructionDefs:{}, repairDefs:{}, brainDefs:{}
+  bodyDefs:{}, propDefs:{}, weaponDefs:{}, constructionDefs:{}, sensorDefs:{}, repairDefs:{}, brainDefs:{}
 };
 function tools(name, droidType, body="CyborgLightBody", propulsion="CyborgLegs", weapons=[]) {
   return parts({name, body, propulsion, weapons, droidType}, library)
@@ -28,4 +28,25 @@ test("ordinary vehicles and armed cyborgs retain their components", () => {
   assert.equal(tools("Truck", 3, "Body1REC", "wheeled01"), "Spade1Mk1.pie");
   assert.equal(tools("Cobra Repair", 8, "Body5REC", "tracked01"), "LightRepair1.pie");
   assert.equal(tools("", 8, "CyborgLightBody", "CyborgLegs", ["Gun"]), "Gun.pie");
+});
+
+test("support vehicles use localized turret names when the replay omits component IDs", () => {
+  const vehicle = (name, type) => tools(name, type, "Body6SUPP", "hover01");
+  assert.equal(vehicle("Radar Detector Python Hover", 1), "RadarDetector.pie");
+  assert.equal(vehicle("Wide Spectrum Sensor Panther Hover", 1), "Sensor-WideSpec.pie");
+  assert.equal(vehicle("Weitspektrumsensor Retaliation Hover", 1), "Sensor-WideSpec.pie");
+  assert.equal(vehicle("КБ радар Пантера Ховер", 1), "Sys-CBTurret01.pie");
+  assert.equal(vehicle("Torreta de Reparación Pesada Cobra Semi-oruga", 8), "HeavyRepair.pie");
+  assert.equal(vehicle("Heavy Repair Turret Viper Wheels", 8), "HeavyRepair.pie");
+  assert.equal(vehicle("Radar Detector", 8), "LightRepair1.pie");
+  assert.equal(vehicle("Sensor Turret Panther Hover", 1), "SensorTurret1Mk1.pie");
+  assert.equal(tools("Heavy Repair Turret", 8), "CyborgRepair.pie");
+});
+
+test("support turrets on identical chassis have separate model cache entries", () => {
+  const key = vm.runInNewContext(code.slice(code.indexOf("  function battlefieldModelKey("),
+    code.indexOf("  function battlefieldModelSprite(")) + "battlefieldModelKey",
+    {battlefieldPlayerColour: () => 1});
+  const model = name => key("droid", [1, 0], {name, body:"Body6SUPP", propulsion:"hover01", weapons:[], droidType:1});
+  assert.notEqual(model("КБ радар Пантера Ховер"), model("Радар широкого спектра Пантера Ховер"));
 });

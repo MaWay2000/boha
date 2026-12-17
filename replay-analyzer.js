@@ -4654,6 +4654,61 @@
     return name.includes("/") ? name : `${prefix}${name}`;
   }
 
+  // Older position frames omit support component IDs. Warzone prefixes
+  // generated design names with the localized turret name (4.7 po/*.po).
+  const battlefieldSupportNames = [
+    ["RadarDetector", [
+      "radardetector", "radar detector", "الرادار الكاشف", "detector de radars",
+      "radardetektor", "εντοπιστής ραδιοεντοπιστών", "radar adv", "radari detektor",
+      "détecteur de radar", "radar detektor", "radarérzékelő", "detektor radar",
+      "rilevatore radar", "レーダー探知機", "레이더 감지기", "wykrywacz radaru",
+      "detector de radar", "detector radar", "детектор радаров", "radarski zaznavalec",
+      "radar tespit edici", "детектор радарів", "雷达检测器", "雷達探測器"
+    ]],
+    ["Sensor-WideSpec", [
+      "sensor-widespec", "wide spectrum sensor", "مستشعرٌ واسع النطاق", "sensor d'ample espectre",
+      "weitspektrumsensor", "αισθητήρας ευρέου φάσματος", "sensor de amplio espectro", "lai spektrisensor",
+      "radar large bande", "širok spektrum senzora", "széles spektrumú érzékelő", "sensor spektrum lebar",
+      "sensore ad ampio spettro", "ワイドスペクトラム センサー", "와이드(wide) 스펙트럼 센서", "wijdspectrum-sensor",
+      "radar dużego zasięgu", "sensor de espectro largo", "sensor de grande espectro", "радар широкого спектра",
+      "senzor s širokim spektrom", "geniş spektrum algılayıcı", "сенсор широкого спектру", "宽频谱雷达",
+      "廣域雷達"
+    ]],
+    ["Sys-CBTurret01", [
+      "sys-cbturret01", "cb turret", "cb radar turret", "counter-battery turret",
+      "counter battery turret", "counter battery sensor", "رأس رادارٍ مضادٍ للمدفعية", "رأسٌ مضادٌ للمدفعية",
+      "torreta radar cb", "torreta cb", "cb-sensorturm", "cb-turm",
+      "πύργος αντιπυροβολικού ραδιοεντοπιστή", "αντιπυροβολικός πύργος", "cb torreta radar", "cb radartorn",
+      "cb torn", "tourelle radar de contre-batterie", "cb kupola", "válaszüteg-radartorony",
+      "válaszütegtorony", "turet radar cb", "turet cb", "torretta radar cb",
+      "torretta cb", "cbレーダー タレット", "cbタレット", "카운터배터리 레이더 터릿",
+      "카운터배터리 터릿", "cb radar koepel", "cb koepel", "wieżyczka cb",
+      "torre de radar cb", "torreão cb", "torre radar ab", "torrete ab",
+      "turelă radar ab", "turelă ab", "кб радар", "cb radarska kupola",
+      "kb algılayıcı taret", "kb tareti", "башта з пб радаром", "пб башта",
+      "反炮兵雷达", "反砲兵雷達"
+    ]],
+    ["HeavyRepair", [
+      "heavyrepair", "heavy repair turret", "رأس صيانةٍ ثقيل", "torreta de reparació pesada",
+      "schwerer reparaturarm", "βαρέως τύπου επισκευαστής", "torreta de reparación pesada", "raske remonditorn",
+      "tourelle de réparation lourde", "napredna kupola za popravak", "nehéz javítótorony", "turet perbaikan berat",
+      "torretta riparatrice pesante", "ヘビーリペア タレット", "대령 수리 터릿", "zwaare reparatie toren",
+      "ciężka wieżyczka naprawiająca", "torreão de reparação pesado", "torrete móvel de reparos pesado", "turelă grea de reparații",
+      "тяжёлая ремонтная турель", "kupola za težka popravila", "teška servisna kupola", "ağır tamir tareti",
+      "важка ремонтна башта", "重型修理炮塔", "重型修理車"
+    ]]
+  ];
+
+  function battlefieldSupportTool(name, type) {
+    if (type !== 1 && type !== 8) return "";
+    const label = String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    for (const [id, aliases] of battlefieldSupportNames) {
+      if ((type === 8) !== (id === "HeavyRepair")) continue;
+      if (aliases.some(alias => label === alias || label.startsWith(alias + " "))) return id;
+    }
+    return "";
+  }
+
   function battlefieldDroidParts(definition, library) {
     const template = library.templateNames.get(normalizeBattlefieldModelName(definition.name));
     // Warzone also records engineers and mechanics as ordinary constructors (3)
@@ -4720,8 +4775,9 @@
     if (!weapons.length) {
       const droidType = Number(definition.droidType);
       addTurret(design.construct || (droidType === 3 ? "Spade1Mk1" : droidType === 10 ? "CyborgSpade" : ""), library.constructionDefs, "construct");
-      addTurret(design.repair || (droidType === 8 ? "LightRepair1" : droidType === 11 ? "CyborgRepair" : ""), library.repairDefs, "repair");
-      addTurret(design.sensor || (droidType === 1 ? "SensorTurret1Mk1" : ""), library.sensorDefs, "sensor");
+      const support = battlefieldSupportTool(definition.name, droidType);
+      addTurret(design.repair || (droidType === 8 ? support || "LightRepair1" : droidType === 11 ? "CyborgRepair" : ""), library.repairDefs, "repair");
+      addTurret(design.sensor || (droidType === 1 ? support || "SensorTurret1Mk1" : ""), library.sensorDefs, "sensor");
       addTurret(design.ecm || (droidType === 2 ? "ECM1TurretMk1" : ""), library.ecmDefs, "ecm");
       const brainWeapon = library.brainDefs[design.brain]?.turret;
       if (brainWeapon) addTurret(brainWeapon, library.weaponDefs, "weapon");
@@ -4880,7 +4936,7 @@
     if (!definition) return null;
     const colour = battlefieldPlayerColour(Number(object[1]));
     return kind === "droid"
-      ? `${kind}:${definition.body}:${definition.propulsion}:${definition.weapons.join(",")}:${definition.droidType}:${colour}`
+      ? `${kind}:${definition.body}:${definition.propulsion}:${definition.weapons.join(",")}:${definition.droidType}:${[1, 8].includes(Number(definition.droidType)) ? definition.name : ""}:${colour}`
       : `${kind}:${normalizeBattlefieldModelName(definition.name)}:${definition.statType}:${colour}`;
   }
 

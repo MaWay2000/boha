@@ -333,13 +333,25 @@ code {
   position: static;
 }
 
+.site-app-shell .topbar > .topnav {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (min-width: 1081px) {
+  .site-app-shell .topbar > .topnav {
+    width: min(100%, clamp(760px, 56vw, 920px));
+  }
+
   .site-app-shell .topnav > .topnav-row:not(.topnav-secondary) {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
-    width: clamp(760px, 56vw, 920px);
-    height: 52px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 760 / 52;
+    min-height: 40px;
+    max-height: 52px;
     background: transparent url("assets/main-navigation-strip.png") center / 100% 100% no-repeat;
     filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.34));
   }
@@ -4065,8 +4077,9 @@ main {
 }
 
 .site-app-shell .masthead-band {
-  margin-bottom: -16px;
-  padding-bottom: 0;
+  /* The embedded page can be opaque. Only the banner fade may overlap it. */
+  margin-bottom: 0;
+  padding-bottom: 6px;
   border-bottom: 0;
   isolation: isolate;
   background: none;
@@ -4113,7 +4126,6 @@ main {
     position: absolute;
     left: clamp(300px, 15vw, 390px);
     bottom: 0;
-    width: clamp(760px, 56vw, 920px);
   }
 
   .site-app-shell .topbar-radio {
@@ -4246,6 +4258,8 @@ main {
 }
 
 .site-app-shell .brand {
+  max-width: 100%;
+  min-width: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -4402,7 +4416,7 @@ main {
 
   .topbar {
     position: static;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 18px;
     min-height: 0;

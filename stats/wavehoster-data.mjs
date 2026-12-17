@@ -49,10 +49,11 @@ const factionsReleaseOrder = new Map([
   ['4e64e1e29554b5032f8d45f5ed6bea46056ee4ef0c002cafa231383b86b0f3c7', 2]
 ]);
 
-function combineBuilds(groups, gamesByGroup) {
+function combineBuilds(groups, gamesByGroup, byMissionRules = false) {
   const builds = new Map();
   for (const group of groups) {
-    const id = group.modVersion ? `v${group.modVersion}` : group.id;
+    // Mission 2 loads the common rules first, followed by a different save for each player.
+    const id = byMissionRules ? group.mods[0] : group.modVersion ? `v${group.modVersion}` : group.id;
     if (!builds.has(id)) builds.set(id, {id, groups: [], games: [], modVersion: group.modVersion});
     const build = builds.get(id);
     build.groups.push(group);
@@ -65,6 +66,8 @@ function combineBuilds(groups, gamesByGroup) {
 }
 
 const refuge = 'Last Refuge - Mission 1';
+const deadAir = 'Last Refuge - Mission 2';
+const continuationMap = /^Echo\d{2}x[1-9]\d*$/;
 
 function rankModReleases(family, gamesByGroup) {
   const waveDefense = family.name === 'Wave-Defense';
@@ -157,6 +160,23 @@ export function rankAllMods(snapshot, medals) {
 // The solo host records checkpoint progress even when replay analysis is pending.
 // Only a matching replay-verified participant can receive a ranked result.
 export function refugeResult(game) {
+  if (continuationMap.test(game.map) && game.participants?.length === 1) {
+    const player = game.participants[0];
+    const match = /^dead-air:(rescued|transmitted|left|lost):(Base|Delta|Charlie|Bravo|Alpha|Extraction)$/.exec(player.resultReason);
+    if (!match) return null;
+    const [, reason, stage] = match;
+    if (reason === 'rescued' && (stage !== 'Extraction' || !(game.durationMilliseconds >= 300000))) return null;
+    if (reason === 'transmitted' && stage !== 'Bravo') return null;
+    const result = ['rescued','transmitted'].includes(reason) ? 'winner' : 'loser';
+    const verified = game.modsVerified === true && ['stats-only','confirmed'].includes(game.status) && player.result === result;
+    if (!verified && (!['pending','unknown'].includes(game.status) || player.result != null)) return null;
+    const location = ['Base','Extraction'].includes(stage) ? stage : 'LZ ' + stage;
+    const outcome = {rescued:'Victory', transmitted:'Transmission complete', left:'Left', lost:'Defeated'}[reason];
+    return {result:verified ? result : 'unknown',
+      label:(verified ? outcome : game.status === 'pending' ? 'Pending' : 'Unranked') + ' · ' + location,
+      title:'Mission 2 host recorded “' + outcome + '” at ' + location + '.' +
+        (verified ? ' The replay and both mods match.' : ' No ranking credit.')};
+  }
   if (!/^LastRefuge[1-9]\d{0,4}$/.test(game.map) || game.participants?.length !== 1) return null;
   const player = game.participants[0];
   const match = /^refuge:(held|left|timeout|lost):(Start|Alpha|Bravo|Charlie|Delta|Base):(\d{1,3})$/.exec(player.resultReason);
@@ -265,7 +285,9 @@ export function combineModNames(snapshot) {
     for (const game of games) maps.set(game.map, (maps.get(game.map) || 0) + 1);
     const map = [...maps].sort((a, b) => b[1] - a[1])[0]?.[0] || 'Custom mod';
     const mission = group.label === refuge && group.mods.length === 1 && map === 'LastRefuge' + group.modVersion;
-    const name = mission ? refuge : group.mods.length || group.isMapMod === true ? (map === 'BOHA-Wave-Defense' ? 'Wave-Defense' : map) : 'Unmodded';
+    const continuation = group.label === deadAir && group.mods.length === 2 && games.length > 0 &&
+      games.every(game => continuationMap.test(game.map));
+    const name = continuation ? deadAir : mission ? refuge : group.mods.length || group.isMapMod === true ? (map === 'BOHA-Wave-Defense' ? 'Wave-Defense' : map) : 'Unmodded';
     if (!families.has(name)) families.set(name, {name, groups: [], games: []});
     const family = families.get(name);
     family.groups.push(group);
@@ -274,7 +296,7 @@ export function combineModNames(snapshot) {
   }
   const groups = [...families.values()].map(family => ({
     ...(['Wave-Defense', 'FactionsMod', refuge].includes(family.name) ? rankModReleases(family, gamesByGroup) :
-      {...combineRulesets(family), builds: combineBuilds(family.groups, gamesByGroup)}),
+      {...combineRulesets(family), builds: combineBuilds(family.groups, gamesByGroup, family.name === deadAir && family.groups.every(group => group.label === deadAir && group.mods.length === 2))}),
     id: 'mod:' + family.name, name: family.name,
     groupIds: family.groups.map(group => group.id)
   }));

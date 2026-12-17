@@ -34,8 +34,9 @@
         <p>Bravo Six is calling for help. Hold your base for five minutes while the signal decrypts. Recover four fragments, destroy the satellite sensor and hold the extraction zone.</p>
       </article>
       <article>
-        <p class="tag">Mission 03 <b>Playtest</b></p>
+        <p class="tag">Mission 03 <b>Beta Test</b></p>
         <h2>Total War</h2>
+        <p><em>Open to everyone. Type <code>/m3</code> in Mission 1 lobby chat.</em></p>
         <p>You pilot the C-01 Warden. The Brotherhood commands the army. Defend the southern HQ for ten minutes, then lead the assault on five NEXUS bases.</p>
       </article>
     </section>
@@ -43,8 +44,8 @@
       <h2>How to join</h2>
       <ol>
         <li><strong>Open the Internet Lobby</strong>In Warzone 2100, join <em>Last Refuge - Mission 1</em> hosted by <em>Wazap</em>. Start here every time.</li>
-        <li><strong>Use the same profile</strong>On your first run, wait for the downloads and click Ready. After a win, rejoin Mission 1 with the profile that earned it.</li>
-        <li><strong>Follow your invitation</strong>When the room is ready, the host disconnects you after three seconds. Return to the lobby and join <em>Last Refuge - Mission 2</em> or <em>Last Refuge - Mission 3 - Invite</em> within five minutes. No password needed.</li>
+        <li><strong>Choose your mission</strong>For the Beta Test, type <em><code>/m3</code></em> in lobby chat before pressing Ready. Returning winners have ten seconds to type it. For the regular campaign, click Ready or wait for your automatic invitation.</li>
+        <li><strong>Follow your invitation</strong>When your room is ready, the host disconnects you after three seconds. Rejoin with the same profile within five minutes. Look for <em>Last Refuge - Mission 3 - Beta Test</em> or <em>Last Refuge - Mission 2</em> under Wazap. No password needed.</li>
       </ol>
     </section>
     <section id="progress">
@@ -52,13 +53,13 @@
         <h2>Player progress</h2>
         <input type="search" placeholder="Find a player" aria-label="Find a player" disabled>
       </div>
-      <p class="note">Best verified results by profile. Mission 3 invitations require both wins on the same active save. The host checks your save when you join. Playtest results are not published yet.</p>
+      <p class="note">Best verified results by profile. No wins are required for the Mission 3 Beta Test. Beta results are not published yet.</p>
       <p id="status" role="status">Loading campaign records…</p>
       <div id="rows" role="table" aria-label="Best verified mission results"></div>
       <button id="more" hidden>Show more players</button>
     </section>
   </main>
   <script src="embedded-page.js?v=20260720-1"></script>
-  <script type="module" src="campaign/refuge.mjs"></script>
+  <script type="module" src="campaign/refuge.mjs?v=open-beta"></script>
 </body>
 </html>

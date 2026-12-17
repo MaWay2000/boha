@@ -35,8 +35,7 @@ function render() {
   for (const p of matches.slice(0,limit)) {
     const missions = p.best.map(result => !result ? ['No record','none'] :
       [result.label, result.won ? 'won' : '']);
-    const invite = p.best.every(result => result?.won) ? ['Both wins recorded','eligible'] : ['Requires both wins','none'];
-    addRow([[p.name],...missions,invite]);
+    addRow([[p.name],...missions,['Beta Test · /m3','eligible']]);
   }
 }
 search.addEventListener('input', () => {limit = 10; render();});

@@ -1,0 +1,71 @@
+* {box-sizing:border-box}
+:root {color-scheme:dark;--aqua:#83e3ff;--gold:#ffce7b;--line:#29465a}
+body {margin:0;color:#e8f4ff;background:#070f1c;font:16px/1.5 "Space Grotesk",Arial,sans-serif}
+main {max-width:1380px;margin:auto;padding:clamp(10px,2vw,30px)}
+header,section {margin-bottom:20px}
+header {display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(100deg,#0c2138,#102e47);border:1px solid #335571}
+.art {position:absolute;inset:0 0 0 auto;width:55%;background:url(warden.png) right center / auto 100% no-repeat;z-index:-1;mask-image:linear-gradient(90deg,transparent 1%,black 27%);max-width:520px}
+.brief {padding:clamp(24px,3vw,48px);width:59%;max-width:740px}
+h1,h2,.tag,nav,strong,button {font-family:Oxanium,"Trebuchet MS",sans-serif;font-weight:700}
+h1,h2,p {margin:0}
+h1 {color:#fff;font-size:clamp(46px,6.6vw,92px);line-height:1.04;letter-spacing:-.055em;font-weight:800;text-transform:uppercase;margin:12px 0}
+h1 span,em {color:var(--gold);font-style:normal}
+h2 {font-size:clamp(22px,2vw,28px);line-height:1.15}
+.tag {display:flex;gap:12px;align-items:center;color:var(--aqua);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.13em}
+.tag:before {content:"";width:24px;height:3px;background:currentColor}
+.tag b {font-size:11px;letter-spacing:.06em;padding:1px 6px;border:1px solid #906d3c;color:var(--gold)}
+.brief>p:not(.tag) {max-width:570px;font-size:clamp(16px,1.4vw,19px)}
+nav,.tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav {margin-top:24px}
+a,button,input {color:var(--aqua);border:1px solid #407897;background:#0a1a2a;font-size:15px;padding:10px 16px;border-radius:3px}
+a,button {text-decoration:none;cursor:pointer}
+a:first-child {color:#141b23;background:var(--gold);border-color:var(--gold)}
+a:hover,button:hover {filter:brightness(1.25)}
+:focus-visible {outline:3px solid white;outline-offset:3px}
+.chapters,ol {display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+article,#join,#progress {padding:clamp(18px,2vw,28px);background:#0d1b2b;border:1px solid var(--line)}
+article {border-top:3px solid #4386ac}
+article:last-child {border-top-color:var(--gold)}
+article h2 {margin:13px 0 8px}
+article p,li,.note {color:#bfd2e2}
+ol {list-style:none;padding:0;margin:20px 0 0;counter-reset:step;gap:26px}
+li {counter-increment:step;position:relative;padding-left:34px;font-size:15px}
+li:before {position:absolute;left:0;top:0;content:counter(step);font:bold 14px/23px monospace;border:1px solid #387593;width:23px;text-align:center;border-radius:50%;color:var(--aqua)}
+strong {display:block;font-size:17px;color:white;margin-bottom:5px}
+.tools {justify-content:space-between}
+input {font:inherit;color:white;width:min(100%,290px);padding:7px 12px}
+input::placeholder {color:#a3bacc}
+.note {font-size:14px;margin:12px 0 6px}
+#status {font-size:14px;color:var(--aqua);margin-bottom:14px}
+.row {display:grid;grid-template-columns:1.25fr 1fr 1fr .95fr;gap:12px;padding:13px 12px;border-bottom:1px solid var(--line);align-items:center;overflow-wrap:anywhere}
+.row:first-child {background:#162e44;font:700 13px Oxanium,Arial,sans-serif;text-transform:uppercase;color:#b5d7ed;letter-spacing:.06em}
+.row span:first-child {font-weight:bold}
+.row .won {color:#89ebc3}
+.row .eligible {color:var(--gold)}
+.row .none {color:#95aabf}
+#more {margin:18px auto 0}
+#more:not([hidden]) {display:block}
+@media(min-width:851px) {
+  .art {width:48%;max-width:none;background-size:134% auto;background-position:right top}
+}
+@media(max-width:850px) {
+  .chapters,ol {grid-template-columns:1fr}
+  .brief {width:61%}
+  .art {width:43%;background-size:140% auto;background-position:right center;mask-image:linear-gradient(90deg,transparent,black 25%)}
+  .row {font-size:14px}
+}
+@media(max-width:620px) {
+  header {display:block;padding-top:46vw}
+  .art {inset:0 0 auto;width:100%;height:49vw;background-size:100% auto;mask-image:linear-gradient(black 80%,transparent)}
+  .brief {padding:15px 18px 22px;width:100%}
+  h1 {font-size:clamp(32px,10.4vw,60px)}
+  .tag {font-size:11px}
+  nav {gap:8px}
+  a {padding:9px;font-size:13px}
+  .row:first-child {display:none}
+  .row {display:block;padding:14px 0}
+  .row span {display:block}
+  .row span:first-child {font-size:17px;margin-bottom:6px}
+  .row span[data-mission]:before {content:attr(data-mission);display:inline-block;width:90px;color:#a6c4df}
+  input {width:100%}
+}

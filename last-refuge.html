@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Last Refuge · Warzone 2100</title>
+  <meta name="description" content="Play the three Last Refuge missions on Wazap’s Warzone 2100 server. Find your profile, check your progress and learn how to join the next mission.">
+  <script>
+    if (window === window.parent) location.replace('index.html?tab=last-refuge');
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="campaign/refuge.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header>
+      <div class="art" role="img" aria-label="The Brotherhood’s red-eyed C-01 Warden with twin guns"></div>
+      <div class="brief">
+        <p class="tag">Warzone 2100 &nbsp; / &nbsp; Solo campaign</p>
+        <h1>Last <span>Refuge</span></h1>
+        <p>After twelve years of silence, the factory still stands. Get your convoy inside, trace a distress call, then take the fight to NEXUS in the Brotherhood’s giant cyborg.</p>
+        <nav><a href="#join">How to join ↓</a><a href="#progress">Find my progress ↓</a></nav>
+      </div>
+    </header>
+    <section class="chapters" aria-label="Campaign missions">
+      <article>
+        <p class="tag">Mission 01</p>
+        <h2>Hold the Line</h2>
+        <p>Follow the beacons through Alpha, Bravo, Charlie and Delta. Reach the abandoned base and protect the Cyborg Factory for 30 minutes.</p>
+      </article>
+      <article>
+        <p class="tag">Mission 02</p>
+        <h2>Dead Air</h2>
+        <p>Bravo Six is calling for help. Hold your base for five minutes while the signal decrypts. Recover four fragments, destroy the satellite sensor and hold the extraction zone.</p>
+      </article>
+      <article>
+        <p class="tag">Mission 03 <b>Playtest</b></p>
+        <h2>Total War</h2>
+        <p>You pilot the C-01 Warden. The Brotherhood commands the army. Defend the southern HQ for ten minutes, then lead the assault on five NEXUS bases.</p>
+      </article>
+    </section>
+    <section id="join">
+      <h2>How to join</h2>
+      <ol>
+        <li><strong>Open the Internet Lobby</strong>In Warzone 2100, join <em>Last Refuge - Mission 1</em> hosted by <em>Wazap</em>. Start here every time.</li>
+        <li><strong>Use the same profile</strong>On your first run, wait for the downloads and click Ready. After a win, rejoin Mission 1 with the profile that earned it.</li>
+        <li><strong>Follow your invitation</strong>When the room is ready, the host disconnects you after three seconds. Return to the lobby and join <em>Last Refuge - Mission 2</em> or <em>Last Refuge - Mission 3 - Invite</em> within five minutes. No password needed.</li>
+      </ol>
+    </section>
+    <section id="progress">
+      <div class="tools">
+        <h2>Player progress</h2>
+        <input type="search" placeholder="Find a player" aria-label="Find a player" disabled>
+      </div>
+      <p class="note">Best verified results by profile. Mission 3 invitations require both wins on the same active save. The host checks your save when you join. Playtest results are not published yet.</p>
+      <p id="status" role="status">Loading campaign records…</p>
+      <div id="rows" role="table" aria-label="Best verified mission results"></div>
+      <button id="more" hidden>Show more players</button>
+    </section>
+  </main>
+  <script src="embedded-page.js?v=20260720-1"></script>
+  <script type="module" src="campaign/refuge.mjs"></script>
+</body>
+</html>

@@ -41,7 +41,9 @@ input::placeholder {color:#a3bacc}
 .row:first-child {background:#162e44;font:700 13px Oxanium,Arial,sans-serif;text-transform:uppercase;color:#b5d7ed;letter-spacing:.06em}
 .row span:first-child {font-weight:bold}
 .row .won {color:#89ebc3}
-.row .eligible {color:var(--gold)}
+.row details {color:#bfd2e2;font-size:14px;margin-top:4px}
+.row summary {cursor:pointer;color:var(--aqua);width:fit-content}
+.row details p {white-space:pre-line;border-top:1px solid var(--line);margin-top:7px;padding-top:7px}
 .row .none {color:#95aabf}
 #more {margin:18px auto 0}
 #more:not([hidden]) {display:block}

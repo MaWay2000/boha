@@ -3,9 +3,46 @@ import {refugeResult} from '../stats/wavehoster-data.mjs?v=20261214-refuge';
 const stages = [['Start','Alpha','Bravo','Charlie','Delta','Base'],
                 ['Base','Delta','Charlie','Bravo','Alpha','Extraction']];
 
-export function campaignProfiles({groups, games}) {
+function frontResult({stage,number,result,seconds,startedAt}) {
+  const date = Date.parse(startedAt);
+  if (!Number.isFinite(date) || !Number.isInteger(seconds) || seconds < 0 ||
+      !Number.isInteger(number) || number < 0 || !['left','lost','won'].includes(result)) return;
+  const won = result === 'won';
+  if (won && stage !== 'nemesis') return;
+  let rank, point;
+  if (stage === 'hq' && number <= 18) {
+    rank = number;
+    point = number ? 'HQ assault ' + number + '/18' : 'HQ defense';
+  } else if (stage === 'sites' && number <= 18) {
+    rank = (number < 9 ? 20 : 50) + number;
+    point = number + '/18 sites secured';
+  } else if (stage === 'foundry' && number <= 16) {
+    rank = 30 + number;
+    point = number ? 'Foundry assault ' + number + '/16' : 'Foundry defense';
+  } else if (stage === 'nemesis' && number === 18) {
+    rank = won ? 10000 : 70;
+    point = 'NEMESIS';
+  } else return;
+  return {date,won,rank,seconds,label:won ? 'Completed' : (result === 'left' ? 'Left · ' : 'Lost · ') + point};
+}
+
+export function campaignProfiles({groups, games}, runs = []) {
   const builds = new Map(groups.map(g => [g.id, g]));
   const profiles = new Map();
+  function record(player, mission, attempt) {
+    const profile = profiles.get(player.id) ?? {id:player.id,name:player.name,names:new Set(),last:0,best:[null,null,null],runs:[]};
+    profiles.set(player.id,profile);
+    profile.names.add(player.name);
+    if (attempt.date >= profile.last) {
+      profile.last = attempt.date;
+      profile.name = player.name;
+    }
+    if (mission === 2) profile.runs.push(attempt);
+    const previous = profile.best[mission];
+    if (!previous || attempt.rank > previous.rank || (attempt.rank === previous.rank && attempt.date > previous.date)) {
+      profile.best[mission] = attempt;
+    }
+  }
   for (const game of games) {
     const group = builds.get(game.group);
     const mission = group?.label === 'Last Refuge - Mission 1' && group.mods.length === 1 &&
@@ -17,21 +54,16 @@ export function campaignProfiles({groups, games}) {
     const player = game.participants[0];
     if (!player.id) continue;
     const date = Date.parse(game.startedAt) || 0;
-    const profile = profiles.get(player.id) ?? {name:player.name, names:new Set(), last:0, best:[null,null]};
-    profiles.set(player.id,profile);
-    profile.names.add(player.name);
-    if (date >= profile.last) {
-      profile.last = date;
-      profile.name = player.name;
-    }
     const [, , stage, waves] = player.resultReason.split(':');
     const won = outcome.result === 'winner';
     const rank = won ? 10000 : stages[mission].indexOf(stage) * 1000 + Number(waves || 0);
-    const previous = profile.best[mission];
-    if (!previous || rank > previous.rank || (rank === previous.rank && date > previous.date)) {
-      profile.best[mission] = {won, rank, date, label:won ? 'Completed' : outcome.label};
-    }
+    record(player,mission,{won,rank,date,label:won ? 'Completed' : outcome.label});
   }
-  const score = p => (p.best[1]?.rank ?? -1) * 10002 + (p.best[0]?.rank ?? -1);
-  return [...profiles.values()].sort((a,b) => score(b) - score(a) || b.last - a.last);
+  for (const run of runs) {
+    if (!/^[0-9a-f]{20}$/.test(run?.id) || typeof run.name !== 'string' || !run.name.trim()) continue;
+    const attempt = frontResult(run);
+    if (attempt) record(run,2,attempt);
+  }
+  const byMission = (a,b,i) => (b.best[i]?.rank ?? -1) - (a.best[i]?.rank ?? -1);
+  return [...profiles.values()].sort((a,b) => byMission(a,b,2) || byMission(a,b,1) || byMission(a,b,0) || b.last - a.last);
 }

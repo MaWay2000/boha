@@ -16,7 +16,7 @@ test('same nickname on different profiles does not combine campaign wins', () =>
   const rows = campaignProfiles({groups,games:[
     game('a','refuge:held:Base:24','winner'),game('b','dead-air:rescued:Extraction','winner')]});
   assert.equal(rows.length,2);
-  assert.ok(!rows.some(p => p.best.every(m => m?.won)));
+  assert.ok(!rows.some(p => p.best[0]?.won && p.best[1]?.won));
 });
 test('keeps best wave and reverse landing zone order, including after a rename', () => {
   const games = [game('a','refuge:lost:Base:17'),game('a','refuge:lost:Base:4'),
@@ -35,5 +35,25 @@ test('accepts verified legacy wins and ignores invalid and pending outcomes', ()
     {...game('e','refuge:lost:Base:3'),group:'unrelated'}];
   const rows = campaignProfiles({groups,games});
   assert.equal(rows.length,1);
-  assert.ok(rows[0].best.every(m=>m?.won));
+  assert.ok(rows[0].best[0]?.won && rows[0].best[1]?.won);
+  assert.equal(rows[0].best[2],null);
+});
+const run = {id:'a'.repeat(20),name:'Beta',startedAt:'2026-12-17T12:00:00Z',stage:'hq',number:8,result:'left',seconds:259};
+test('merges by profile, supports beta-only players and shows the furthest attempt', () => {
+  const rows = campaignProfiles({groups,games:[game(run.id,'refuge:held:Base:24','winner')]},
+    [{...run,number:2},run,{...run,id:'b'.repeat(20),number:1}]);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].runs.length,2);
+  assert.ok(rows[0].best[0].won && rows[0].names.has('Player'));
+  assert.equal(rows[0].best[2].label,'Left · HQ assault 8/18');
+  assert.equal(rows[1].best[0],null);
+});
+test('orders the Foundry defense between captures and only credits a final victory', () => {
+  const best = (...runs) => campaignProfiles({groups,games:[]},runs)[0]?.best[2]?.label;
+  const hold = {...run,stage:'foundry',number:16,result:'lost'};
+  const boss = {...run,stage:'nemesis',number:18};
+  assert.equal(best({...run,result:'won'},{...run,number:99}),undefined);
+  assert.match(best(hold,{...run,stage:'sites'}),/Foundry/);
+  assert.match(best(hold,{...run,stage:'sites',number:9}),/9\/18 sites/);
+  assert.equal(best(boss,{...boss,result:'won'}),'Completed');
 });

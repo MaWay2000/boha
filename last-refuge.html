@@ -9,7 +9,7 @@
     if (window === window.parent) location.replace('index.html?tab=last-refuge');
   </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="campaign/refuge.css">
+  <link rel="stylesheet" href="campaign/refuge.css?v=front240">
 </head>
 <body>
   <main class="page-shell">
@@ -53,13 +53,13 @@
         <h2>Player progress</h2>
         <input type="search" placeholder="Find a player" aria-label="Find a player" disabled>
       </div>
-      <p class="note">Best verified results by profile. No wins are required for the Mission 3 Beta Test. Beta results are not published yet.</p>
+      <p class="note">Best results by profile. Expand Mission 3 attempts to see each run and its play time. “Left” shows where the player disconnected.</p>
       <p id="status" role="status">Loading campaign records…</p>
       <div id="rows" role="table" aria-label="Best verified mission results"></div>
       <button id="more" hidden>Show more players</button>
     </section>
   </main>
   <script src="embedded-page.js?v=20260720-1"></script>
-  <script type="module" src="campaign/refuge.mjs?v=open-beta"></script>
+  <script type="module" src="campaign/refuge.mjs?v=front240"></script>
 </body>
 </html>

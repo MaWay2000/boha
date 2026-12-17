@@ -4656,7 +4656,18 @@
 
   function battlefieldDroidParts(definition, library) {
     const template = library.templateNames.get(normalizeBattlefieldModelName(definition.name));
-    const design = template || definition;
+    // Warzone also records engineers and mechanics as ordinary constructors (3)
+    // and repair units (8). Their names can be localized or match a vehicle.
+    const type = Number(definition.droidType);
+    const cyborg = definition.body === "CyborgLightBody" && definition.propulsion === "CyborgLegs";
+    let design = template || definition;
+    if (cyborg && !definition.weapons.length) {
+      if (type === 3 || type === 10) {
+        design = { type: "CYBORG_CONSTRUCT", construct: "CyborgSpade" };
+      } else if (type === 8 || type === 11) {
+        design = { type: "CYBORG_REPAIR", repair: "CyborgRepair" };
+      }
+    }
     const bodyId = definition.body || design.body;
     const propulsionId = definition.propulsion || design.propulsion;
     const weapons = definition.weapons.length ? definition.weapons : (design.weapons || []);

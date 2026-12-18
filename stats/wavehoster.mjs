@@ -3,6 +3,12 @@ import {moddedArcSnapshot, combineModNames, modMedals, medalPointValue, rankAllM
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261124-arc-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 
+import {campaignProfiles} from '../campaign/progress.mjs?v=front-stats';
+const frontName = 'Last Refuge - Mission 3';
+const frontId = 'mod:' + frontName;
+let frontProfiles = null;
+let frontLoading = false;
+let frontError = false;
 let data = null;
 let modData = null;
 let allRanking = null;
@@ -233,9 +239,97 @@ function updatedLabel(timestamp) {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
+async function loadFront() {
+  if (frontLoading) return;
+  frontLoading = true;
+  try {
+    const response = await fetch('stats/published/last-refuge-m3.json', {cache:'no-cache', signal:AbortSignal.timeout(6000)});
+    if (!response.ok) throw Error();
+    const feed = await response.json();
+    if (feed?.format !== 1 || !Array.isArray(feed.runs)) throw Error();
+    frontProfiles = campaignProfiles({groups:[], games:[]}, feed.runs);
+    frontError = false;
+  } catch {
+    frontError = true;
+  } finally {
+    frontLoading = false;
+    if (selected === frontId && data) renderFront();
+  }
+}
+
+function renderFront() {
+  const status = $('frontStatus');
+  const players = $('frontPlayers');
+  const attempts = $('frontAttempts');
+  players.replaceChildren();
+  attempts.replaceChildren();
+  $('frontMore').hidden = $('frontClear').hidden = true;
+  if (!frontProfiles) {
+    status.textContent = frontError ? 'Mission 3 stats unavailable. Retrying shortly.' : 'Loading Mission 3 attempts…';
+    return;
+  }
+  const query = $('wavePlayerSearch').value.trim().toLocaleLowerCase();
+  const matches = frontProfiles.filter(p => [...p.names, p.id].some(name => name.toLocaleLowerCase().includes(query)));
+  const runs = [];
+  if (!frontProfiles.some(p => p.id === selectedPlayer)) selectedPlayer = null;
+  $('frontClear').hidden = !selectedPlayer;
+  for (const player of matches) {
+    const row = document.createElement('tr');
+    const link = document.createElement('a');
+    link.href = profileUrl(selectedPlayer === player.id ? null : player.id).href;
+    link.target = '_top';
+    link.className = 'wave-player-link';
+    link.textContent = player.name;
+    if (player.id === selectedPlayer) link.setAttribute('aria-current', 'true');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selectPlayer(player.id);
+    });
+    cell(row, '').append(link);
+    const best = player.best[2];
+    cell(row, best.won ? 'Completed' : best.point, best.won ? 'wave-wins' : '');
+    cell(row, player.runs.length);
+    cell(row, player.runs.filter(run => run.won).length, 'wave-wins');
+    cell(row, player.runs.filter(run => run.result === 'lost').length);
+    cell(row, player.runs.filter(run => run.result === 'left').length);
+    players.append(row);
+    if (!selectedPlayer || selectedPlayer === player.id) {
+      for (const run of player.runs) runs.push({player,run});
+    }
+  }
+  runs.sort((a,b) => b.run.date - a.run.date);
+  for (const {player,run} of runs.slice(0,matchLimit)) {
+    const row = document.createElement('tr');
+    cell(row, new Date(run.date).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}));
+    cell(row, player.name);
+    cell(row, Math.floor(run.seconds / 60) + ':' + String(run.seconds % 60).padStart(2,'0'));
+    cell(row, run.label, run.won ? 'wave-wins' : run.result === 'lost' ? 'wave-result-loser' : '');
+    attempts.append(row);
+  }
+  updateMoreButton('frontMore', runs.length - matchLimit, 'attempts');
+  status.textContent = (frontError ? 'Refresh failed. Showing saved results. ' : '') +
+    (runs.length ? 'Attempts shown: ' + Math.min(matchLimit,runs.length) + ' of ' + runs.length + '.' : 'No matching attempts.') +
+    ' Beta attempts do not affect medals or ratings.';
+}
+
+$('frontMore').addEventListener('click', () => { matchLimit += PAGE_STEP; renderFront(); });
+$('frontClear').addEventListener('click', () => selectPlayer(null));
+
+
 function render() {
   if (!data) return;
   hideMedal();
+  const front = selected === frontId;
+  $('leaderboards').classList.toggle('front-mode', front);
+  $('arcTables').hidden = front;
+  $('frontStats').hidden = !front;
+  if (front) {
+    $('waveFactionsGuide').hidden = true;
+    $('waveProfile').hidden = true;
+    renderFront();
+    return;
+  }
   const all = selected === 'all';
   const scope = modData;
   const mod = all ? allRanking : scope.groups.find(item => item.id === selected);
@@ -494,7 +588,11 @@ function renderOptions() {
     $('waveRuleset').append(element);
   }
   option('all', 'ALL');
-  for (const group of modData.groups) option(group.id, rulesetLabel(group));
+  for (const group of modData.groups) {
+    option(group.id, rulesetLabel(group));
+    if (group.name === 'Last Refuge - Mission 2') option(frontId, frontName);
+  }
+  if (!modData.groups.some(group => group.name === 'Last Refuge - Mission 2')) option(frontId, frontName);
   $('waveRuleset').value = selected;
   renderBuildOptions();
 }
@@ -509,6 +607,7 @@ function updateStatsSource(source) {
 async function load() {
   if (loading) return;
   loading = true;
+  if (selected === frontId) void loadFront();
   try {
     const waitForSelection = !currentRecord && (selected !== 'all' || selectedPlayer);
     const showRecord = record => {
@@ -519,7 +618,7 @@ async function load() {
       modData = combineModNames(arc);
       medals = modMedals(modData.groups);
       allRanking = rankAllMods(modData, medals);
-      selected = previous === 'all' ? previous
+      selected = previous === 'all' || previous === frontId ? previous
         : modData.groups.find(group => group.id === previous || group.groupIds.includes(previous))?.id || 'all';
       renderOptions();
       render();
@@ -560,6 +659,7 @@ function applyScopeSelection() {
 }
 $('waveRuleset').addEventListener('change', () => {
   selected = $('waveRuleset').value;
+  if (selected === frontId) void loadFront();
   selectedBuild = '';
   renderBuildOptions();
   void withLoading('Filtering Arc Mod games…', applyScopeSelection, {paint: true});

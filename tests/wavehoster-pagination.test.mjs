@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {campaignProfiles} from '../campaign/progress.mjs';
 import vm from 'node:vm';
 import * as dataFunctions from '../stats/wavehoster-data.mjs';
 import {refreshWaveHoster} from '../stats/wavehoster-loader.mjs';
 
 // Exercise the actual page module and event handlers with deterministic row geometry.
-async function page(width = 1400, search = '', feedFactory = null, playerCount = 150) {
+async function page(width = 1400, search = '', feedFactory = null, playerCount = 150, runs = []) {
   const frames = [];
   const elements = new Map();
   const listeners = new Map();
@@ -75,7 +76,9 @@ async function page(width = 1400, search = '', feedFactory = null, playerCount =
       return elements.get(id);
     }, createElement: () => new Element()},
     requestAnimationFrame: handler => { frames.push(handler); return frames.length; }, setInterval() {},
-    fetch: fetcher});
+    campaignProfiles, AbortSignal,
+    fetch: url => url === 'stats/published/last-refuge-m3.json'
+      ? Promise.resolve({ok:true, json:async () => ({format:1,runs})}) : fetcher(url)});
   const source = readFileSync(new URL('../stats/wavehoster.mjs', import.meta.url), 'utf8')
     .replace(/^import .*\r?\n/gm, '').replace(/\nvoid withLoading\('Loading Arc Mod stats…', load\);/, '\nglobalThis.ready = load();');
   vm.runInContext(source, context);
@@ -193,7 +196,7 @@ for (const legacy of ['beta', 'mod:BOHA-Wave-Defense', 'older-release']) {
 test(`${legacy} links open one combined Wave-Defense entry, including both current and older games`, async () => {
   const ui = await page(800, '?ruleset=' + encodeURIComponent(legacy));
   assert.equal(ui.get('waveError').textContent, '');
-  assert.deepEqual(ui.get('waveRuleset').children.map(option => option.textContent), ['ALL', 'Wave-Defense']);
+  assert.deepEqual(ui.get('waveRuleset').children.map(option => option.textContent), ['ALL', 'Wave-Defense', 'Last Refuge - Mission 3']);
   assert.equal(ui.get('waveRuleset').value, 'mod:Wave-Defense');
   if (legacy !== 'older-release') assert.equal(ui.url().searchParams.get('ruleset'), 'mod:Wave-Defense');
   assert.equal(ui.get('waveTotal').textContent, '260');
@@ -293,4 +296,19 @@ test('FactionsMod match rows link to the guide and selecting the mod shows a sho
   const selected = await page(800, '?ruleset=mod%3AFactionsMod', fixture);
   assert.equal(selected.get('waveFactionsGuide').hidden, false);
   assert.match(readFileSync(new URL('../factionsmod.html', import.meta.url), 'utf8'), /Compare all three factions/);
+});
+
+test('Mission 3 deep links show progress, separate exits from losses and leave ALL unchanged', async () => {
+  const run = {id:'a'.repeat(20),name:'Pilot',seconds:120,stage:'hq',number:8,startedAt:'2026-12-17T17:03:52Z'};
+  const ui = await page(1400, '?ruleset=mod%3ALast+Refuge+-+Mission+3', null, 2, [
+    {...run,result:'left'}, {...run,result:'lost',number:5}, {...run,result:'won',stage:'nemesis',number:18}
+  ]);
+  assert.equal(ui.get('frontStats').hidden, false);
+  assert.equal(ui.get('frontAttempts').children.length, 3);
+  assert.deepEqual(ui.get('frontPlayers').children[0].children.slice(1).map(c => c.textContent), ['Completed',3,1,1,1]);
+  ui.get('waveRuleset').value = 'all';
+  ui.get('waveRuleset').fire('change');
+  ui.flush();
+  assert.equal(ui.get('frontStats').hidden, true);
+  assert.equal(ui.get('wavePlayers').children.length, 2);
 });

@@ -215,3 +215,13 @@
 .wave-guide-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .wave-guide-shortcut { flex: 0 0 auto; align-self: center; padding: 4px 10px; white-space: nowrap; }
 .wave-guide-shortcut[hidden] { display: none; }
+
+#arcTables[hidden], #frontStats[hidden], #frontClear[hidden],
+#leaderboards.front-mode .wave-summary .stats-card,
+#leaderboards.front-mode .wave-footer { display: none; }
+#frontStats { margin-top: 18px; }
+#frontStats .wave-grid { margin-top: 0; }
+#frontStats .stats-table { min-width: 470px; table-layout: auto; }
+#frontStats .wave-player-link { cursor: pointer; color: #88eaff; }
+#frontStats .wave-player-link[aria-current] { color: #ffda7c; }
+#frontStats .wave-table-wrap { max-height: 65vh; }

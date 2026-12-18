@@ -23,7 +23,7 @@ function frontResult({stage,number,result,seconds,startedAt}) {
     rank = won ? 10000 : 70;
     point = 'NEMESIS';
   } else return;
-  return {date,won,rank,seconds,label:won ? 'Completed' : (result === 'left' ? 'Left · ' : 'Lost · ') + point};
+  return {date,won,rank,seconds,result,point,label:won ? 'Completed' : (result === 'left' ? 'Left · ' : 'Lost · ') + point};
 }
 
 export function campaignProfiles({groups, games}, runs = []) {

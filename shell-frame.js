@@ -16,6 +16,11 @@ function beginTabLoading() {
 const discordLabel = document.querySelector(".topnav-actions > .discord-link > span");
 if (discordLabel) discordLabel.textContent = "Discord";
 
+// Keep the text links usable while the illustrated navigation loads or if it fails.
+const primaryStrip = new Image();
+primaryStrip.onload = () => document.querySelector(".topnav-primary")?.classList.add("strip-ready");
+primaryStrip.src = "assets/main-navigation-strip.png";
+
 const navLinks = [...document.querySelectorAll(".topnav a[data-tab]")];
 const tabControls = [...document.querySelectorAll("[data-tab]")];
 let frameIsLoading = false;

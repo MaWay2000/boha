@@ -1,5 +1,14 @@
 (function () {
   if (window === window.parent) {
+    // Restore the shared navigation for bookmarks and links opened in a new tab.
+    const tab = document.currentScript?.dataset.shellTab;
+    if (tab) {
+      const shell = new URL("./", location.href);
+      shell.search = location.search;
+      shell.searchParams.set("tab", tab);
+      shell.hash = location.hash;
+      location.replace(shell.href);
+    }
     return;
   }
 

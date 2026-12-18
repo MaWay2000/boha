@@ -352,6 +352,10 @@ code {
     aspect-ratio: 760 / 52;
     min-height: 40px;
     max-height: 52px;
+    container-type: inline-size;
+  }
+
+  .site-app-shell .topnav > .topnav-primary.strip-ready {
     background: transparent url("assets/main-navigation-strip.png") center / 100% 100% no-repeat;
     filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.34));
   }
@@ -376,6 +380,21 @@ code {
     transform: none;
     filter: none;
     transition: filter 240ms ease;
+  }
+
+  .site-app-shell .topnav > .topnav-primary:not(.strip-ready) > a {
+    display: grid;
+    place-items: center;
+    color: #def7ff;
+    text-indent: 0;
+    font: 700 clamp(11px, 2.45cqi, 19px) "Oxanium", sans-serif;
+    letter-spacing: 0;
+    background: linear-gradient(#21516b, #041726);
+    border-block: 1px solid #6dcfea;
+  }
+
+  .site-app-shell .topnav > .topnav-primary:not(.strip-ready) > a:is(:hover, :focus-visible, [aria-current="page"]) {
+    background: linear-gradient(#347594, #0b354a);
   }
 
   .site-app-shell .topnav > .topnav-row:not(.topnav-secondary) > a:first-child {

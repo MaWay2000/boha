@@ -18,8 +18,16 @@ if (discordLabel) discordLabel.textContent = "Discord";
 
 // Keep the text links usable while the illustrated navigation loads or if it fails.
 const primaryStrip = new Image();
-primaryStrip.onload = () => document.querySelector(".topnav-primary")?.classList.add("strip-ready");
-primaryStrip.src = "assets/main-navigation-strip.png";
+primaryStrip.onload = () => {
+  const row = document.querySelector(".topnav-primary");
+  // A cached stylesheet may not support the illustrated strip. Keep its text
+  // fallback until the matching layout is present, even if the image loaded.
+  if (row && getComputedStyle(row).getPropertyValue("--primary-strip-layout").trim() === "v3") {
+    row.classList.add("strip-ready");
+  }
+};
+primaryStrip.onerror = () => document.querySelector(".topnav-primary")?.classList.remove("strip-ready");
+primaryStrip.src = "assets/main-navigation-strip.png?v=header-menu-3";
 
 const navLinks = [...document.querySelectorAll(".topnav a[data-tab]")];
 const tabControls = [...document.querySelectorAll("[data-tab]")];

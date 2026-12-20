@@ -338,6 +338,10 @@ code {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.site-app-shell .topnav > .topnav-primary {
+  --primary-strip-layout: v3;
+}
+
 @media (min-width: 1081px) {
   .site-app-shell .topbar > .topnav {
     width: min(100%, clamp(760px, 56vw, 920px));
@@ -356,7 +360,7 @@ code {
   }
 
   .site-app-shell .topnav > .topnav-primary.strip-ready {
-    background: transparent url("assets/main-navigation-strip.png") center / 100% 100% no-repeat;
+    background: transparent url("assets/main-navigation-strip.png?v=header-menu-3") center / 100% 100% no-repeat;
     filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.34));
   }
 

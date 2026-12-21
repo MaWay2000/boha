@@ -50,3 +50,35 @@ test("support turrets on identical chassis have separate model cache entries", (
   const model = name => key("droid", [1, 0], {name, body:"Body6SUPP", propulsion:"hover01", weapons:[], droidType:1});
   assert.notEqual(model("КБ радар Пантера Ховер"), model("Радар широкого спектра Пантера Ховер"));
 });
+
+test("Mission 3 replays resolve both walkers, their weapons and all texture layers", async () => {
+  const load = vm.runInNewContext(code.slice(code.indexOf("  async function loadMissionThreeModels("),
+    code.indexOf("  // Mission 3 is hosted")) + "loadMissionThreeModels", {
+    loadReplayVisualBundle: async (_, descriptor) => {
+      const bytes = fs.readFileSync(require.resolve("./" + descriptor.path));
+      assert.equal(require("node:crypto").createHash("sha256").update(bytes).digest("hex"), descriptor.sha256);
+      return JSON.parse(bytes);
+    }
+  });
+  for (const [build, body, weapons, layers] of [
+    ["2dbbd7f5e1a8", "LR3Warden", ["LR3Rotary", "LR3Mortar"], 5],
+    ["604702b8eaad", "LR3Warden", ["LR3Rotary", "LR3Mortar"], 4],
+    ["2dbbd7f5e1a8", "LR3Nemesis", ["LR3Siege", "LR3Barrage"], 4]
+  ]) {
+    const replay = {};
+    await load(replay, build);
+    const visuals = replay.battlefieldVisuals;
+    const meshes = parts({name:"", body, propulsion:"CyborgLegs", weapons, droidType:5},
+      {...library, ...visuals, propDefs:{CyborgLegs:{type:"Legged"}}}).filter(p => p.path);
+    assert.equal(meshes.length, layers);
+    for (const mesh of meshes) {
+      const pie = visuals.models[mesh.path];
+      assert.ok(pie, mesh.path);
+      const texture = pie.match(/^TEXTURE 0 (\S+)/m)[1];
+      assert.match(visuals.textures["texpages/" + texture], /^data:image\/png;base64,/);
+    }
+    const mount = meshes.filter(m => m.role === "mount").at(-1);
+    assert.match(visuals.models[mount.path], /CONNECTORS 1/);
+    assert.equal(meshes.filter(m => m.role === "weapon").map(m => m.slot).join(","), "0,1");
+  }
+});

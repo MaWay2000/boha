@@ -4767,6 +4767,11 @@
       const component = definitions[componentId];
       const mount = component?.mountModel;
       const model = component?.model || component?.sensorModel || (!component ? componentId : null);
+      // Each mount layer uses the same body connector. The last layer
+      // supplies the connector for the barrels.
+      if (mount && component.mountOverlay) {
+        parts.push({ role: "mount", path: battlefieldPiePath(component.mountOverlay, "components/weapons/"), kind, slot });
+      }
       if (mount) parts.push({ role: "mount", path: battlefieldPiePath(mount, "components/weapons/"), kind, slot });
       if (model && model !== mount) {
         parts.push({ role: "weapon", path: battlefieldPiePath(model, "components/weapons/"), kind, slot });
@@ -4873,6 +4878,22 @@
         preserveModelOrigin: structure.type === "WALL" || structure.type === "GATE"
       }, 0, structure.width || 1, structure.breadth || 1);
     }
+    // These walkers share painted armour without a team-colour mask.
+    // Mark their bases so they remain distinguishable in the boss fight.
+    if (kind === "droid" && (definition.body === "LR3Warden" || definition.body === "LR3Nemesis") && group.children.length) {
+      const box = new THREE.Box3().setFromObject(group);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const radius = Math.max(size.x, size.z) * 0.56;
+      const marker = new THREE.Mesh(
+        new THREE.RingGeometry(radius - 0.065, radius, 64),
+        new THREE.MeshBasicMaterial({ color: definition.body === "LR3Warden" ? 0x00eaff : 0xff4433 })
+      );
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.set(center.x, box.min.y + 0.045, center.z);
+      group.add(marker);
+      group.userData.missionWalker = true;
+    }
     applyBattlefieldModelPlayerColour(group, colour, THREE);
     return group;
   }
@@ -4912,6 +4933,7 @@
     renderer.clear();
     renderer.render(scene, camera);
     const sprite = document.createElement("canvas");
+    if (group.userData.missionWalker) sprite.walkerSpan = span * 2;
     sprite.width = 192;
     sprite.height = 192;
     const spriteContext = sprite.getContext("2d");
@@ -5053,7 +5075,7 @@
 
   function drawBattlefieldPlayerSprite(context, sprite, x, y, size, rotation, player) {
     const colour = battlefieldPlayerColour(player);
-    const tinted = battlefieldPlayerSprite(sprite, colour);
+    const tinted = sprite.walkerSpan ? sprite : battlefieldPlayerSprite(sprite, colour);
     context.save();
     context.translate(x, y);
     context.rotate(rotation);
@@ -6342,8 +6364,10 @@
       }
       visibleDroids += 1;
       const health = Math.max(0, Math.min(100, Number(droid[4]) || 0));
-      const size = Math.max(3, Math.min(8, fieldWidth / map.width));
       const sprite = showDetailedModels ? battlefieldModelSprite("droid", droid) : null;
+      const size = sprite?.walkerSpan
+        ? Math.max(6, fieldWidth / map.width * sprite.walkerSpan)
+        : Math.max(3, Math.min(8, fieldWidth / map.width));
       if (showDetailedModels && battlefieldModelSpriteIsPending("droid", droid)) {
         pendingModels += 1;
       }
@@ -7377,6 +7401,21 @@
     return downloaded.bytes;
   }
 
+  async function loadMissionThreeModels(extraction, build) {
+    const visuals = await loadReplayVisualBundle(extraction, {
+      path: "stats/models/lr3-warden-1f7ee67bceb8.json",
+      sha256: "1f7ee67bceb865b8ea0be3409ed6f32164cb79d7d30555a15f446389f8ae5d5d"
+    });
+    // The first build used the single-texture torso for both walkers.
+    // Leave the cached definitions untouched when switching between builds.
+    const models = build === "604702b8eaad" ? {
+      ...visuals, weaponDefs: { ...visuals.weaponDefs, LR3Rotary: {
+        ...visuals.weaponDefs.LR3Rotary, mountModel: "lr3nemarm.pie", mountOverlay: null
+      }}
+    } : visuals;
+    Object.defineProperty(extraction, "battlefieldVisuals", { value: models });
+  }
+
   // Mission 3 is hosted in reserved rooms. Load the public, filtered positions
   // and counters directly, without requesting a private .wzrp file.
   async function loadMissionThree(runKey) {
@@ -7441,6 +7480,13 @@
     attachPublishedPlayerStats(extraction, {playerData, engineAnalysis:analysis, detailError,
       endDate:run.startedAt, partialStats:true, winnerUnknown:run.result === "left"});
     extraction.missionThree = run.result === "left" ? "Left game" : run.result === "won" ? "Victory" : "Defeated";
+    if (positionFrames.length) {
+      try {
+        await loadMissionThreeModels(extraction, run.build);
+      } catch {
+        extraction.missionThree += " · Custom models unavailable. Reopen Analyze to retry";
+      }
+    }
     return extraction;
   }
 

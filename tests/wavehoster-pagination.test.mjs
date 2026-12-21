@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {campaignProfiles} from '../campaign/progress.mjs';
+import * as mission from '../stats/mission-three.mjs';
 import vm from 'node:vm';
 import * as dataFunctions from '../stats/wavehoster-data.mjs';
 import {refreshWaveHoster} from '../stats/wavehoster-loader.mjs';
@@ -76,7 +76,7 @@ async function page(width = 1400, search = '', feedFactory = null, playerCount =
       return elements.get(id);
     }, createElement: () => new Element()},
     requestAnimationFrame: handler => { frames.push(handler); return frames.length; }, setInterval() {},
-    campaignProfiles, AbortSignal,
+    ...mission, AbortSignal,
     fetch: url => url === 'stats/published/last-refuge-m3.json'
       ? Promise.resolve({ok:true, json:async () => ({format:1,runs})}) : fetcher(url)});
   const source = readFileSync(new URL('../stats/wavehoster.mjs', import.meta.url), 'utf8')
@@ -298,17 +298,53 @@ test('FactionsMod match rows link to the guide and selecting the mod shows a sho
   assert.match(readFileSync(new URL('../factionsmod.html', import.meta.url), 'utf8'), /Compare all three factions/);
 });
 
-test('Mission 3 deep links show progress, separate exits from losses and leave ALL unchanged', async () => {
-  const run = {id:'a'.repeat(20),name:'Pilot',seconds:120,stage:'hq',number:8,startedAt:'2026-12-17T17:03:52Z'};
-  const ui = await page(1400, '?ruleset=mod%3ALast+Refuge+-+Mission+3', null, 2, [
-    {...run,result:'left'}, {...run,result:'lost',number:5}, {...run,result:'won',stage:'nemesis',number:18}
-  ]);
-  assert.equal(ui.get('frontStats').hidden, false);
-  assert.equal(ui.get('frontAttempts').children.length, 3);
-  assert.deepEqual(ui.get('frontPlayers').children[0].children.slice(1).map(c => c.textContent), ['Completed',3,1,1,1]);
+const run = {id:'a'.repeat(20),name:'Pilot',seconds:120,stage:'hq',number:8,startedAt:'2026-12-17T17:03:52Z',build:'b'.repeat(12)};
+const attempts = [
+  {...run,result:'left',build:'c'.repeat(12),samples:[[119,1000,20,0,40]]},
+  {...run,result:'lost',number:5,startedAt:'2026-12-18T17:03:52Z',samples:[[119,210,7,0,40]]},
+  {...run,result:'won',stage:'nemesis',number:18,startedAt:'2026-12-19T17:03:52Z',samples:[[119,220,10,1,25]]}
+];
+
+test('Mission 3 uses mod tables, loss rules, podium and pagination without changing ALL', async () => {
+  const ui = await page(1400, '?ruleset=mod%3ALast+Refuge+-+Mission+3', null, 2, attempts);
+  assert.equal(ui.get('waveHostSync').textContent, 'Host logs');
+  assert.equal(ui.get('waveTotal').textContent, '3');
+  assert.equal(ui.get('waveConfirmed').textContent, '3');
+  assert.equal(ui.get('waveBuildControl').hidden, false);
+  assert.equal(ui.get('waveMatches').children.length, 3);
+  assert.equal(ui.games().length, 1);
+  assert.deepEqual(ui.get('wavePlayers').children[0].children.slice(2).map(c => c.textContent), ['220','3','1','2','17']);
+  assert.equal(ui.get('wavePlayers').children[0].children[1].children[1].className, 'wave-medals');
+  ui.get('waveMore').fire('click');
+  ui.flush();
+  assert.equal(ui.games().length, 3);
+  assert.equal(ui.games()[2].children[4].children[0].textContent, 'Left · HQ assault 8/18');
+  assert.equal(ui.games()[0].children[5].children[0].textContent, 'Analyze');
   ui.get('waveRuleset').value = 'all';
   ui.get('waveRuleset').fire('change');
   ui.flush();
-  assert.equal(ui.get('frontStats').hidden, true);
   assert.equal(ui.get('wavePlayers').children.length, 2);
+  assert.notEqual(ui.get('waveHostSync').textContent, 'Host logs');
+});
+
+test('Mission 3 deep links preserve build and player, departures never create scores', async () => {
+  const ui = await page(900, '?ruleset=' + encodeURIComponent(mission.frontId) + '&build=' + attempts[0].build +
+    '&player=' + run.id, null, 2, attempts);
+  assert.equal(ui.get('waveProfileName').textContent, 'Pilot');
+  assert.equal(ui.get('waveProfile').hidden, false);
+  assert.equal(ui.games().length, 1);
+  assert.equal(ui.games()[0].children[3].textContent,'—');
+  assert.equal(ui.games()[0].children[5].textContent,'—');
+  assert.equal(ui.get('waveProfileMetrics').children[5].children[1].textContent, '—');
+});
+
+test('Mission 3 tolerates older feeds and rejects stale or invalid counters', () => {
+  const old = {...run,result:'won',stage:'nemesis',number:18,build:undefined};
+  for (const samples of [undefined, [[118,900,20,1,2]], [[119,900,-1,1,2]], [[121,900,1,1,2]]]) {
+    const data = mission.missionThree([{...old,samples},old,{...old,stage:'hq'}]);
+    assert.equal(data.games.length,1);
+    assert.equal(data.groups[0].players[0].kills,null);
+    assert.equal(data.groups[0].players[0].bestScore,null);
+    assert.equal(data.groups[0].players[0].wins,1);
+  }
 });

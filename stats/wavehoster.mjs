@@ -3,10 +3,11 @@ import {moddedArcSnapshot, combineModNames, modMedals, medalPointValue, rankAllM
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261124-arc-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 
-import {campaignProfiles} from '../campaign/progress.mjs?v=front-stats';
-const frontName = 'Last Refuge - Mission 3';
-const frontId = 'mod:' + frontName;
-let frontProfiles = null;
+import {frontName, frontId, missionThree} from './mission-three.mjs?v=mission3-board';
+let frontData = missionThree([]);
+let frontReady = false;
+let hostSource;
+let analysisKey = null;
 let frontLoading = false;
 let frontError = false;
 let data = null;
@@ -53,7 +54,7 @@ function showMedal(button, medal, pinned = false) {
     ['strong', `${place} place · ${medal.metal[0].toUpperCase() + medal.metal.slice(1)}`],
     ['span', medal.modName],
     ['span', `${number(medal.wins)} win${medal.wins === 1 ? '' : 's'} · Best score: ${medal.bestScore == null ? 'Unavailable' : number(medal.bestScore)}`],
-    ['small', medal.tester ? `Tester podium · ${number(points)} medal points (30%)` :
+    ['small', medal.modId === frontId ? 'Mission 3 beta podium only' : medal.tester ? `Tester podium · ${number(points)} medal points (30%)` :
       `Current standings · ${number(points)} medal point${points === 1 ? '' : 's'}`]
   ]) {
     const line = document.createElement(tag);
@@ -76,7 +77,7 @@ function showMedal(button, medal, pinned = false) {
 }
 
 function appendMedals(name, player, all) {
-  const awards = (medals.get(player.id) || []).filter(medal => all || medal.modId === selected);
+  const awards = ((selected === frontId ? frontData.medals : medals).get(player.id) || []).filter(medal => all || medal.modId === selected);
   if (!awards.length) return;
   const list = document.createElement('span');
   list.className = 'wave-medals';
@@ -198,16 +199,16 @@ function identityDetails(player) {
     chip.append(text, count);
     names.append(chip);
   }
-  if (player.identityVerified === true) {
+  if (selected !== frontId && player.identityVerified === true) {
     const recent = document.createElement('div');
     recent.className = 'stats-detail-group';
     content.append(recent);
     mountGameNicknames(recent, {arcId: player.id});
   }
-  const publicKeys = player.publicKeys || [];
-  const keys = group(`${publicKeys.length} key(s) tracked`, 'stats-key-list');
+  const publicKeys = selected === frontId ? [player.id] : player.publicKeys || [];
+  const keys = group(selected === frontId ? 'Campaign ID' : `${publicKeys.length} key(s) tracked`, 'stats-key-list');
   for (const key of publicKeys) {
-    const button = copyButton(key, 'stats-key-item', 'Copy public key');
+    const button = copyButton(key, 'stats-key-item', selected === frontId ? 'Copy campaign ID' : 'Copy public key');
     const code = document.createElement('code');
     code.className = 'stats-key-value';
     code.textContent = key;
@@ -247,91 +248,70 @@ async function loadFront() {
     if (!response.ok) throw Error();
     const feed = await response.json();
     if (feed?.format !== 1 || !Array.isArray(feed.runs)) throw Error();
-    frontProfiles = campaignProfiles({groups:[], games:[]}, feed.runs);
+    frontData = missionThree(feed.runs);
+    frontReady = true;
     frontError = false;
   } catch {
     frontError = true;
   } finally {
     frontLoading = false;
-    if (selected === frontId && data) renderFront();
-  }
-}
-
-function renderFront() {
-  const status = $('frontStatus');
-  const players = $('frontPlayers');
-  const attempts = $('frontAttempts');
-  players.replaceChildren();
-  attempts.replaceChildren();
-  $('frontMore').hidden = $('frontClear').hidden = true;
-  if (!frontProfiles) {
-    status.textContent = frontError ? 'Mission 3 stats unavailable. Retrying shortly.' : 'Loading Mission 3 attempts…';
-    return;
-  }
-  const query = $('wavePlayerSearch').value.trim().toLocaleLowerCase();
-  const matches = frontProfiles.filter(p => [...p.names, p.id].some(name => name.toLocaleLowerCase().includes(query)));
-  const runs = [];
-  if (!frontProfiles.some(p => p.id === selectedPlayer)) selectedPlayer = null;
-  $('frontClear').hidden = !selectedPlayer;
-  for (const player of matches) {
-    const row = document.createElement('tr');
-    const link = document.createElement('a');
-    link.href = profileUrl(selectedPlayer === player.id ? null : player.id).href;
-    link.target = '_top';
-    link.className = 'wave-player-link';
-    link.textContent = player.name;
-    if (player.id === selectedPlayer) link.setAttribute('aria-current', 'true');
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      selectPlayer(player.id);
-    });
-    cell(row, '').append(link);
-    const best = player.best[2];
-    cell(row, best.won ? 'Completed' : best.point, best.won ? 'wave-wins' : '');
-    cell(row, player.runs.length);
-    cell(row, player.runs.filter(run => run.won).length, 'wave-wins');
-    cell(row, player.runs.filter(run => run.result === 'lost').length);
-    cell(row, player.runs.filter(run => run.result === 'left').length);
-    players.append(row);
-    if (!selectedPlayer || selectedPlayer === player.id) {
-      for (const run of player.runs) runs.push({player,run});
+    if (selected === frontId && data) {
+      renderBuildOptions();
+      render();
     }
   }
-  runs.sort((a,b) => b.run.date - a.run.date);
-  for (const {player,run} of runs.slice(0,matchLimit)) {
-    const row = document.createElement('tr');
-    cell(row, new Date(run.date).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}));
-    cell(row, player.name);
-    cell(row, Math.floor(run.seconds / 60) + ':' + String(run.seconds % 60).padStart(2,'0'));
-    cell(row, run.label, run.won ? 'wave-wins' : run.result === 'lost' ? 'wave-result-loser' : '');
-    attempts.append(row);
-  }
-  updateMoreButton('frontMore', runs.length - matchLimit, 'attempts');
-  status.textContent = (frontError ? 'Refresh failed. Showing saved results. ' : '') +
-    (runs.length ? 'Attempts shown: ' + Math.min(matchLimit,runs.length) + ' of ' + runs.length + '.' : 'No matching attempts.') +
-    ' Beta attempts do not affect medals or ratings.';
 }
 
-$('frontMore').addEventListener('click', () => { matchLimit += PAGE_STEP; renderFront(); });
-$('frontClear').addEventListener('click', () => selectPlayer(null));
+function renderAnalysis(game) {
+  $('waveAnalysis').hidden = !game;
+  analysisKey = game?.key || null;
+  if (!game) {
+    $('waveAnalysisTitle').textContent = '';
+    $('waveAnalysisBody').replaceChildren();
+    return;
+  }
+  $('waveAnalysisTitle').textContent = game.players[0] + ' · ' + game.outcome.label;
+  const body = $('waveAnalysisBody');
+  const note = document.createElement('p');
+  note.className = 'wave-footnote';
+  note.textContent = game.left ? 'The commander left this game. The departure counts as a defeat. Any earlier snapshots are excluded from the leaderboard.'
+    : game.samples.length ? 'Replay snapshots, latest first. The host log confirms the outcome.'
+    : 'The host log confirms the outcome. Replay counters are unavailable.';
+  body.replaceChildren(note);
+  if (!game.samples.length) return;
+  const table = document.createElement('table');
+  table.className = 'stats-table';
+  const head = document.createElement('tr');
+  for (const heading of ['Time', 'Score', 'Kills', 'Structures destroyed', 'Power']) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = heading;
+    head.append(th);
+  }
+  table.append(head);
+  for (const [seconds, ...values] of [...game.samples].reverse()) {
+    const row = document.createElement('tr');
+    cell(row, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+    for (const value of values) cell(row, number(value));
+    table.append(row);
+  }
+  body.append(table);
+}
 
+$('waveAnalysisClose').addEventListener('click', () => {
+  const button = $('analysis-' + analysisKey);
+  renderAnalysis(null);
+  button?.setAttribute('aria-expanded', 'false');
+  button?.focus();
+});
 
 function render() {
   if (!data) return;
   hideMedal();
   const front = selected === frontId;
-  $('leaderboards').classList.toggle('front-mode', front);
-  $('arcTables').hidden = front;
-  $('frontStats').hidden = !front;
-  if (front) {
-    $('waveFactionsGuide').hidden = true;
-    $('waveProfile').hidden = true;
-    renderFront();
-    return;
-  }
+  updateStatsSource(hostSource);
   const all = selected === 'all';
-  const scope = modData;
+  const scope = front ? frontData : modData;
   const mod = all ? allRanking : scope.groups.find(item => item.id === selected);
   if (!mod) return;
   const build = mod.builds?.find(item => item.id === selectedBuild);
@@ -340,17 +320,19 @@ function render() {
   const groupIds = build ? new Set(build.groupIds) : null;
   const scopedGames = scope.games.filter(game => (all || game.group === selected) && (!groupIds || groupIds.has(game.build)));
   const profile = group.players.find(player => player.id === selectedPlayer);
-  if (!profile) selectedPlayer = null;
+  if (!profile && (!front || frontReady)) selectedPlayer = null;
   $('waveRuleset').value = selected;
   $('waveFactionsGuide').hidden = !isFactionsMod(mod);
   $('waveTotal').textContent = number(scopedGames.length);
-  $('waveGroups').textContent = number(scope.groups.length);
+  $('waveGroups').textContent = number(modData.groups.length);
   $('waveConfirmed').textContent = number(group.confirmed);
   $('waveWaiting').textContent = number(scopedGames.filter(game => game.status === 'pending').length);
   $('waveRuleSummary').textContent = all
     ? `All ${number(modData.groups.length)} mods · ${number(group.confirmed)} verified / ${number(group.matches)} replays`
     : `${rulesetLabel(mod)}${build ? ` · ${buildLabel(build)}` : ''} · ${number(group.confirmed)} verified / ${number(group.matches)} replays`;
-  $('waveRankingNote').textContent = all
+  $('waveRankingNote').textContent = front
+    ? 'Departures count as defeats. Scores and kills use the last replay snapshot within one second of the finish. Beta medals apply only here.'
+    : all
     ? 'Ranked by medal points (gold 3, silver 2, bronze 1), then games played, then kills. Tester medals are worth 30%.'
     : versionRanking
       ? 'Ranked by newest version won, then wins and best winning score on that version. Smaller medals mark the tester podium.'
@@ -368,7 +350,7 @@ function render() {
   const query = $('wavePlayerSearch').value.trim().toLocaleLowerCase();
   const players = group.players
     .map((player, index) => ({player, rank: index + 1}))
-    .filter(({player}) => [player.name, ...(player.names || []).map(alias => alias.name), ...(player.publicKeys || [])]
+    .filter(({player}) => [player.name, ...(front ? [player.id] : []), ...(player.names || []).map(alias => alias.name), ...(player.publicKeys || [])]
       .some(value => value.toLocaleLowerCase().includes(query)));
   $('wavePlayers').replaceChildren();
   $('waveEmpty').hidden = players.length > 0;
@@ -376,6 +358,12 @@ function render() {
   $('waveEmptyMessage').textContent = group.players.length > 0
     ? 'Try another nickname or clear the player search.'
     : 'Players join this board after a complete result is verified with the recorded mods loaded.';
+
+  if (front && !group.players.length) {
+    $('waveEmptyTitle').textContent = frontError ? 'Mission 3 stats unavailable' : frontReady ? 'No attempts yet' : 'Loading Mission 3…';
+    $('waveEmptyMessage').textContent = frontError ? 'Retrying shortly.' : '';
+  }
+  if (front && frontError && frontReady) $('waveRuleSummary').textContent += ' · Refresh failed. Showing saved results.';
 
   players.slice(0, playerLimit).forEach(({player, rank}) => {
     const row = document.createElement('tr');
@@ -423,7 +411,7 @@ function render() {
       ['Win / Lost / Draw', `${number(profile.wins)} / ${number(profile.losses)} / ${number(profile.draws)}`],
       ['Win rate', `${Math.round(profile.wins / Math.max(1, profile.games) * 100)}%`],
       [all ? 'Medal points' : 'Best score', profile[scoreKey] === null ? '—' : number(profile[scoreKey])],
-      ['Total kills', number(profile.kills)]
+      ['Total kills', profile.kills === null ? '—' : number(profile.kills)]
     ];
     for (const [label, value] of metrics) {
       const card = document.createElement('article');
@@ -445,9 +433,13 @@ function render() {
     header.append(th);
   }
   $('waveMatchesHead').replaceChildren(header);
-  const games = scopedGames.filter(game => !profile || game.participants?.some(player => player.id === profile.id));
+  const matchingIds = front && query ? new Set(players.map(({player}) => player.id)) : null;
+  const games = scopedGames.filter(game => (!matchingIds || matchingIds.has(game.participants[0].id)) &&
+    (!profile || game.participants?.some(player => player.id === profile.id)));
+  const page = games.slice(0, matchLimit);
+  renderAnalysis(front && analysisKey ? page.find(game => game.key === analysisKey) : null);
   $('waveMatches').replaceChildren();
-  games.slice(0, matchLimit).forEach(game => {
+  page.forEach(game => {
     const row = document.createElement('tr');
     cell(row, game.startedAt ? new Date(game.startedAt).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : 'Unknown date');
     const ruleset = scope.groups.find(group => group.id === game.group);
@@ -465,8 +457,8 @@ function render() {
     }
     const participant = profile ? game.participants.find(player => player.id === profile.id) : null;
     if (participant) {
-      const wave = refugeResult(game) || waveResult(game);
-      const departure = recordedDeparture(game, participant);
+      const wave = front ? game.outcome : refugeResult(game) || waveResult(game);
+      const departure = !front && recordedDeparture(game, participant);
       const outcome = wave?.result || departure?.result || participantResult(game, participant);
       const result = wave?.label || departure?.label || (participant.resultReason === 'departure' ? 'Left game (loss)' : ({winner: 'Win', loser: 'Lost', contender: 'Draw'})[outcome]) || 'Result unavailable';
       const resultCell = cell(row, result, 'wave-result-' + outcome);
@@ -481,7 +473,7 @@ function render() {
     if (participant) cell(row, participant.kills === null ? '—' : number(participant.kills));
     else {
       const results = cell(row, '');
-      for (const result of matchResults(game)) {
+      for (const result of front ? [game.outcome] : matchResults(game)) {
         const label = document.createElement('span');
         label.className = 'wave-match-result wave-result-' + result.result;
         if (result.title) {
@@ -492,9 +484,24 @@ function render() {
         results.append(label);
       }
     }
-    const source = replaySource(game);
-    const action = cell(row, source ? '' : '—');
-    if (source) {
+    const source = front ? null : replaySource(game);
+    const action = cell(row, source || front ? '' : '—');
+    if (front) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'analysis-' + game.key;
+      button.className = 'stats-replay-link';
+      button.textContent = 'Analyze';
+      button.setAttribute('aria-controls', 'waveAnalysis');
+      button.setAttribute('aria-expanded', String(analysisKey === game.key));
+      button.addEventListener('click', () => {
+        if (analysisKey) $('analysis-' + analysisKey)?.setAttribute('aria-expanded', 'false');
+        renderAnalysis(analysisKey === game.key ? null : game);
+        button.setAttribute('aria-expanded', String(!!analysisKey));
+        if (analysisKey) $('waveAnalysisClose').focus();
+      });
+      action.append(button);
+    } else if (source) {
       const link = document.createElement('a');
       const url = profileUrl(selectedPlayer);
       url.searchParams.set('replay', source.replayUrl);
@@ -518,8 +525,9 @@ function render() {
   totalMatches = games.length;
   visibleMatches = Math.min(totalMatches, matchLimit);
   updateMoreButton('waveMore', totalMatches - visibleMatches, 'games');
-  $('waveUpdated').textContent = updatedLabel(data.generatedAt);
-  $('waveUpdated').dataset.textTooltip = new Date(data.generatedAt).toLocaleString();
+  const timestamp = front ? frontData.latest : data.generatedAt;
+  $('waveUpdated').textContent = timestamp ? updatedLabel(timestamp) : '—';
+  $('waveUpdated').dataset.textTooltip = timestamp ? (front ? 'Latest recorded finish · ' : '') + new Date(timestamp).toLocaleString() : '';
   $('waveUpdated').tabIndex = 0;
   scheduleMatchFit();
 }
@@ -559,17 +567,18 @@ function scheduleMatchFit() {
 }
 
 function buildLabel(build) {
+  if (build.id === 'unknown') return 'Unknown build';
   if (build.modVersion) return `v${build.modVersion}`;
   if (!build.firstPlayed) return `Build ${build.id.slice(0, 7)}`;
   return new Date(build.firstPlayed).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 }
 
 function renderBuildOptions() {
-  const builds = modData.groups.find(group => group.id === selected)?.builds || [];
+  const builds = (selected === frontId ? frontData : modData).groups.find(group => group.id === selected)?.builds || [];
   const select = $('waveBuild');
   select.replaceChildren();
   $('waveBuildControl').hidden = builds.length < 2;
-  if (builds.length < 2 || !builds.some(build => build.id === selectedBuild)) selectedBuild = '';
+  if ((selected !== frontId || frontReady) && (builds.length < 2 || !builds.some(build => build.id === selectedBuild))) selectedBuild = '';
   for (const [id, label] of [['', 'All builds'], ...builds.map(build => [build.id, buildLabel(build)])]) {
     const option = document.createElement('option');
     option.value = id;
@@ -600,7 +609,8 @@ function renderOptions() {
 function updateStatsSource(source) {
   const status = $('waveHostSync');
   const labels = {live: 'Live host', 'saved-host': 'Saved host', github: 'GitHub'};
-  const label = labels[source] || '—';
+  hostSource = source;
+  const label = selected === frontId ? (frontReady ? 'Host logs' : '—') : labels[source] || '—';
   if (status.textContent !== label) status.textContent = label;
 }
 
@@ -635,7 +645,7 @@ async function load() {
     updateStatsSource(currentRecord.source === 'live' && !result.liveAvailable ? 'saved-host' : currentRecord.source);
     $('waveError').textContent = '';
     const updated = updatedLabel(data.generatedAt);
-    if ($('waveUpdated').textContent !== updated) $('waveUpdated').textContent = updated;
+    if (selected !== frontId && $('waveUpdated').textContent !== updated) $('waveUpdated').textContent = updated;
   } catch (error) {
     $('waveError').textContent = error.message;
     if (!data) $('waveUpdated').textContent = 'Unavailable';

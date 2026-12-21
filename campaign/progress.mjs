@@ -3,7 +3,7 @@ import {refugeResult} from '../stats/wavehoster-data.mjs?v=20261214-refuge';
 const stages = [['Start','Alpha','Bravo','Charlie','Delta','Base'],
                 ['Base','Delta','Charlie','Bravo','Alpha','Extraction']];
 
-function frontResult({stage,number,result,seconds,startedAt}) {
+export function frontResult({stage,number,result,seconds,startedAt}) {
   const date = Date.parse(startedAt);
   if (!Number.isFinite(date) || !Number.isInteger(seconds) || seconds < 0 ||
       !Number.isInteger(number) || number < 0 || !['left','lost','won'].includes(result)) return;

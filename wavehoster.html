@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="icon" href="assets/warzone2100-gamehub-logo.png">
   <link rel="stylesheet" href="styles.css?v=20261204-styled-tooltips">
-  <link rel="stylesheet" href="stats/wavehoster.css?v=total-war-1">
+  <link rel="stylesheet" href="stats/wavehoster.css?v=mission3-board-1">
 </head>
 <body class="embedded-page wave-embedded">
   <div class="page-shell wave-page">
@@ -40,23 +40,6 @@
             <span class="wave-update-item" role="status"><span class="stats-card-label">Stats source</span><strong id="waveHostSync" class="stats-card-value">—</strong></span>
             <span class="wave-update-item"><span class="stats-card-label">Last updated</span><strong id="waveUpdated" class="stats-card-value">Loading…</strong></span>
           </article>
-        </div>
-        <div id="frontStats" hidden>
-          <div class="wave-panel-head"><h2>Total War · Mission 3 Beta</h2><button class="stats-filter-button" id="frontClear" type="button" hidden>All players</button></div>
-          <div class="wave-grid">
-            <section class="stats-panel wave-panel" aria-label="Mission 3 progress">
-              <div class="stats-table-wrap wave-table-wrap">
-                <table class="stats-table"><thead><tr><th>Player</th><th>Best progress</th><th>Runs</th><th>Won</th><th>Lost</th><th>Left</th></tr></thead><tbody id="frontPlayers"></tbody></table>
-              </div>
-            </section>
-            <section class="stats-panel wave-panel" aria-label="Mission 3 attempts">
-              <div class="stats-table-wrap wave-table-wrap">
-                <table class="stats-table"><thead><tr><th>Date ↓</th><th>Player</th><th>Time</th><th>Result</th></tr></thead><tbody id="frontAttempts"></tbody></table>
-              </div>
-              <button id="frontMore" class="stats-filter-button wave-more" type="button" hidden>Show more</button>
-            </section>
-          </div>
-          <p class="wave-footnote" id="frontStatus" role="status"></p>
         </div>
         <div class="wave-grid" id="arcTables">
           <section class="stats-panel wave-panel wave-rank-panel" aria-label="Top players">
@@ -82,6 +65,10 @@
                 <tbody id="waveMatches"></tbody>
               </table>
             </div>
+            <section id="waveAnalysis" class="wave-profile" aria-label="Mission 3 analysis" hidden>
+              <div class="wave-profile-heading"><h3 id="waveAnalysisTitle"></h3><button type="button" class="stats-filter-button" id="waveAnalysisClose">Close</button></div>
+              <div id="waveAnalysisBody"></div>
+            </section>
             <button id="waveMore" class="stats-filter-button wave-more" type="button" aria-label="Show more games" aria-controls="waveMatches" hidden>Show more</button>
           </section>
         </div>
@@ -92,7 +79,7 @@
   <div id="waveMedalTip" class="wave-medal-tip" role="tooltip" hidden></div>
   <script src="embedded-page.js?v=20260720-1"></script>
   <script src="stats/text-tooltips.js?v=20261204-styled-tooltips"></script>
-  <script type="module" src="stats/wavehoster.mjs?v=total-war-1"></script>
+  <script type="module" src="stats/wavehoster.mjs?v=mission3-board-1"></script>
 </body>
 </html>
 

@@ -319,7 +319,13 @@ test('Mission 3 uses mod tables, loss rules, podium and pagination without chang
   ui.flush();
   assert.equal(ui.games().length, 3);
   assert.equal(ui.games()[2].children[4].children[0].textContent, 'Left · HQ assault 8/18');
-  assert.equal(ui.games()[0].children[5].children[0].textContent, 'Analyze');
+  const analyze = ui.games()[0].children[5].children[0];
+  assert.equal(analyze.textContent, 'Analyze');
+  const preview = new URL(analyze.dataset.replayAnalyzerUrl);
+  assert.equal(preview.origin,ui.url().origin);
+  assert.ok(preview.pathname.endsWith('/stats/published/last-refuge-m3.json'));
+  assert.equal(preview.searchParams.get('run'),run.id + '-' + Date.parse(attempts[2].startedAt));
+  assert.equal(new URL(analyze.href).searchParams.get('replay'),preview.href);
   ui.get('waveRuleset').value = 'all';
   ui.get('waveRuleset').fire('change');
   ui.flush();

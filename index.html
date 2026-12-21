@@ -184,7 +184,7 @@
           <span class="topnav-actions">
             <a class="community-link discord-link" href="https://discord.gg/9wbtUkGMgf" target="_blank" rel="noreferrer"><span>Discord Server</span></a>
             <a class="community-link bohan-hub-link" href="open-data.html" target="contentFrame" data-tab="open-data"><span>Bohan Hub</span></a>
-            <a class="community-link arc-mod-link" href="wavehoster.html?v=mission3-board-1" target="contentFrame" data-tab="wavehoster"><span>Arc Mod</span></a>
+            <a class="community-link arc-mod-link" href="wavehoster.html?v=mission3-popup-1" target="contentFrame" data-tab="wavehoster"><span>Arc Mod</span></a>
             <a class="community-link refuge-link" href="last-refuge.html" target="contentFrame" data-tab="last-refuge"><span>Last Refuge</span></a>
             <button class="site-news-button" id="siteNewsButton" type="button" aria-haspopup="dialog" aria-controls="siteNewsDialog" aria-expanded="false">News</button>
           </span>
@@ -601,7 +601,7 @@
         modalFrame.classList.remove("is-ready");
         modal.hidden = false;
         document.body.classList.add("replay-analyzer-modal-open");
-        modalFrame.src = `replay-analyzer.html?v=20261215-modal-actions&replay=${encodeURIComponent(pendingReplayUrl)}`;
+        modalFrame.src = `replay-analyzer.html?v=mission3-popup-1&replay=${encodeURIComponent(pendingReplayUrl)}`;
         modalFrame.focus();
       }
 
@@ -785,8 +785,30 @@
           }
 
           @media (max-width: 680px) {
+            main, .section-grid, .replay-results-section, #replayBattlefieldPanel, .replay-battlefield-layout, .replay-match-summary {
+              grid-template-columns: minmax(0, 1fr);
+            }
+            #replayBattlefieldPanel { padding-inline: 0; }
+            .replay-results > .data-card > *, .replay-player-team-tables { min-width: 0; }
+            .replay-battlefield-heading { flex-wrap: wrap; }
+            .replay-battlefield-controls { max-width: 100%; }
+            .replay-battlefield-zoom {
+              max-width: 100%;
+              flex-wrap: wrap;
+              justify-content: center;
+            }
+            .replay-battlefield-stage:not(:fullscreen) .replay-battlefield-canvas {
+              height: min(94vw, 60vh);
+            }
+            .replay-results, .replay-battlefield-sidebar, .replay-battlefield-stage {
+              min-width: 0;
+            }
+            .replay-battlefield-sidebar, .replay-battlefield-controls, .replay-battlefield-footer {
+              overflow-x: auto;
+            }
             .replay-summary-grid {
-              grid-template-columns: 1fr;
+              grid-template-columns: minmax(0, 1fr);
+              gap: 4px;
             }
 
             .replay-summary-grid > .replay-analyzer-modal-actions {
@@ -857,7 +879,12 @@
           embeddedCloseButton.setAttribute("aria-label", "Close replay analysis");
           embeddedCloseButton.textContent = "Close";
           embeddedCloseButton.addEventListener("click", closeReplayAnalyzer);
-          modalActions.append(downloadButton, embeddedCloseButton);
+          const sourceFile = new URL(pendingReplayUrl);
+          const missionFeed = new URL("stats/published/last-refuge-m3.json", document.baseURI);
+          if (sourceFile.origin !== missionFeed.origin || sourceFile.pathname !== missionFeed.pathname) {
+            modalActions.append(downloadButton);
+          }
+          modalActions.append(embeddedCloseButton);
 
           const analyzerActions = frameDocument.querySelector(
             ".replay-analyzer-intro + .data-card .replay-analyzer-actions"

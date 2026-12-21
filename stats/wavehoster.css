@@ -215,8 +215,3 @@
 .wave-guide-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .wave-guide-shortcut { flex: 0 0 auto; align-self: center; padding: 4px 10px; white-space: nowrap; }
 .wave-guide-shortcut[hidden] { display: none; }
-
-button.stats-replay-link { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
-#waveAnalysis { margin-top: 12px; }
-#waveAnalysisBody { overflow: auto; max-height: 300px; }
-#waveAnalysisBody .stats-table { min-width: 430px; font-variant-numeric: tabular-nums; }

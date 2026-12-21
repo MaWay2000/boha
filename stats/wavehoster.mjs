@@ -7,7 +7,6 @@ import {frontName, frontId, missionThree} from './mission-three.mjs?v=mission3-b
 let frontData = missionThree([]);
 let frontReady = false;
 let hostSource;
-let analysisKey = null;
 let frontLoading = false;
 let frontError = false;
 let data = null;
@@ -262,49 +261,6 @@ async function loadFront() {
   }
 }
 
-function renderAnalysis(game) {
-  $('waveAnalysis').hidden = !game;
-  analysisKey = game?.key || null;
-  if (!game) {
-    $('waveAnalysisTitle').textContent = '';
-    $('waveAnalysisBody').replaceChildren();
-    return;
-  }
-  $('waveAnalysisTitle').textContent = game.players[0] + ' · ' + game.outcome.label;
-  const body = $('waveAnalysisBody');
-  const note = document.createElement('p');
-  note.className = 'wave-footnote';
-  note.textContent = game.left ? 'The commander left this game. The departure counts as a defeat. Any earlier snapshots are excluded from the leaderboard.'
-    : game.samples.length ? 'Replay snapshots, latest first. The host log confirms the outcome.'
-    : 'The host log confirms the outcome. Replay counters are unavailable.';
-  body.replaceChildren(note);
-  if (!game.samples.length) return;
-  const table = document.createElement('table');
-  table.className = 'stats-table';
-  const head = document.createElement('tr');
-  for (const heading of ['Time', 'Score', 'Kills', 'Structures destroyed', 'Power']) {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = heading;
-    head.append(th);
-  }
-  table.append(head);
-  for (const [seconds, ...values] of [...game.samples].reverse()) {
-    const row = document.createElement('tr');
-    cell(row, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
-    for (const value of values) cell(row, number(value));
-    table.append(row);
-  }
-  body.append(table);
-}
-
-$('waveAnalysisClose').addEventListener('click', () => {
-  const button = $('analysis-' + analysisKey);
-  renderAnalysis(null);
-  button?.setAttribute('aria-expanded', 'false');
-  button?.focus();
-});
-
 function render() {
   if (!data) return;
   hideMedal();
@@ -437,7 +393,6 @@ function render() {
   const games = scopedGames.filter(game => (!matchingIds || matchingIds.has(game.participants[0].id)) &&
     (!profile || game.participants?.some(player => player.id === profile.id)));
   const page = games.slice(0, matchLimit);
-  renderAnalysis(front && analysisKey ? page.find(game => game.key === analysisKey) : null);
   $('waveMatches').replaceChildren();
   page.forEach(game => {
     const row = document.createElement('tr');
@@ -484,24 +439,12 @@ function render() {
         results.append(label);
       }
     }
-    const source = front ? null : replaySource(game);
-    const action = cell(row, source || front ? '' : '—');
-    if (front) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.id = 'analysis-' + game.key;
-      button.className = 'stats-replay-link';
-      button.textContent = 'Analyze';
-      button.setAttribute('aria-controls', 'waveAnalysis');
-      button.setAttribute('aria-expanded', String(analysisKey === game.key));
-      button.addEventListener('click', () => {
-        if (analysisKey) $('analysis-' + analysisKey)?.setAttribute('aria-expanded', 'false');
-        renderAnalysis(analysisKey === game.key ? null : game);
-        button.setAttribute('aria-expanded', String(!!analysisKey));
-        if (analysisKey) $('waveAnalysisClose').focus();
-      });
-      action.append(button);
-    } else if (source) {
+    const source = front ? {
+      replayUrl: new URL('stats/published/last-refuge-m3.json?run=' + game.key, window.location.href).href,
+      sourceLabel: 'Last Refuge - Mission 3', sourceUrl: profileUrl(null).href
+    } : replaySource(game);
+    const action = cell(row, source ? '' : '—');
+    if (source) {
       const link = document.createElement('a');
       const url = profileUrl(selectedPlayer);
       url.searchParams.set('replay', source.replayUrl);
@@ -509,7 +452,7 @@ function render() {
       link.target = '_top';
       link.className = 'stats-replay-link';
       link.textContent = 'Analyze';
-      link.setAttribute('aria-label', 'Analyze match on ' + game.map);
+      link.setAttribute('aria-label', 'Analyze match on ' + (front ? frontName : game.map));
       link.dataset.replayAnalyzerUrl = source.replayUrl;
       link.dataset.replaySourceLabel = source.sourceLabel;
       link.dataset.replaySourceUrl = source.sourceUrl;

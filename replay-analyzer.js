@@ -892,6 +892,7 @@
     const times = sampled.map(player => player.summary.sampledAtMilliseconds);
     const first = Math.min(...times), last = Math.max(...times);
     const recordedAt = first === last ? formatDuration(last) : `${formatDuration(first)}–${formatDuration(last)}`;
+    if (extraction.missionThree) return extraction.missionThree + " · Last recorded statistics at " + recordedAt + ".";
     const outcomeNote = extraction.publishedStats?.winnerUnknown ? "" : " Win/loss remains unknown unless a final result was verified.";
     return `${visualNotice}Statistics use the last recorded snapshots at ${recordedAt}, which may precede the replay end.${outcomeNote}`;
   }
@@ -6687,6 +6688,7 @@
       teams.get(team).push(player);
     });
     const teamOrder = [...teams.keys()].sort((left, right) => {
+      if (extraction.missionThree) return left - right;
       const leftY = battlefieldTeamStartY(teams.get(left));
       const rightY = battlefieldTeamStartY(teams.get(right));
       if (leftY != null && rightY != null && leftY !== rightY) {
@@ -7331,6 +7333,11 @@
         previewTruncated: extraction.events.count > displayedEventLimit
       }
     };
+    // Avoid expanding megabytes of object positions into hidden DOM text.
+    if (extraction.missionThree) {
+      delete rawPreview.mapTerrain;
+      rawPreview.engineAnalysis = {game:extraction.engineAnalysis.game,players:extraction.engineAnalysis.players};
+    }
     rawJson.textContent = JSON.stringify(rawPreview, null, 2);
     results.hidden = false;
   }
@@ -7370,6 +7377,73 @@
     return downloaded.bytes;
   }
 
+  // Mission 3 is hosted in reserved rooms. Load the public, filtered positions
+  // and counters directly, without requesting a private .wzrp file.
+  async function loadMissionThree(runKey) {
+    const feed = new URL("stats/published/last-refuge-m3.json", document.baseURI);
+    const response = await fetch(feed, {cache:"no-cache", credentials:"omit"});
+    if (!response.ok) throw Error("Mission 3 results unavailable.");
+    const {runs} = await response.json();
+    const run = runs.find(r => r.id + "-" + Date.parse(r.startedAt) === runKey);
+    if (!run) throw Error("This Mission 3 game is no longer available.");
+    const elapsedMilliseconds = run.seconds * 1000;
+    let snapshots = (run.samples || []).map(([seconds, score, kills, structureKills, power]) => ({
+      timeMilliseconds: seconds * 1000, players:[{position:0, score, kills, structureKills, power}]
+    }));
+    let positionFrames = [];
+    let mapTerrain = null;
+    let detailError = "Battlefield preview is being prepared.";
+    if (/^[a-f0-9]{64}$/.test(run.preview)) {
+      try {
+        setStatus("Loading Mission 3 battlefield…");
+        const asset = new URL("mission3/" + run.preview + ".json.gz", feed);
+        const result = await fetch(asset, {credentials:"omit"});
+        if (!result.ok) throw Error();
+        const bytes = await result.arrayBuffer();
+        if (await calculateReplaySha256(bytes) !== run.preview) throw Error();
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const preview = await new Response(stream).json();
+        if (preview.version !== 1 || preview.end !== elapsedMilliseconds || !preview.positionFrames?.length ||
+            !preview.snapshots?.length) throw Error();
+        const entries = new Map(["game.map","ttypes.ttp"].map(name =>
+          [name, Uint8Array.from(atob(preview.terrain[name]), c => c.charCodeAt(0))]));
+        entries.set("level.json", new TextEncoder().encode(JSON.stringify({tileset:preview.terrain.tileset})));
+        mapTerrain = parseEmbeddedMapTerrain(entries);
+        positionFrames = preview.positionFrames;
+        snapshots = preview.snapshots;
+        detailError = "";
+      } catch {
+        detailError = "Mission 3 battlefield could not be loaded. Reopen Analyze to retry.";
+      }
+    }
+    const names = [run.name, "Brotherhood Forces", "NEXUS Legion"];
+    const players = (snapshots[0]?.players || [{position:0}]).map(p => ({
+      name:names[p.position], position:p.position, index:p.index ?? p.position, colour:p.colour ?? 0,
+      team:p.team ?? 0, spectator:false, ai:p.position === 0 ? -2 : 0
+    }));
+    const extraction = {
+      format:{gameVersion:"4.7.0"}, match:{map:"LR3Front240",elapsedMilliseconds,modHashes:[]},
+      players, mapTerrain, mapTerrainSource:"verified archive", battlefieldPreviewSupported:true,
+      events:{records:[],count:0,categoryCounts:{}}, messages:{types:[]}
+    };
+    const analysis = {game:{elapsedMilliseconds}, extended:{snapshots,tacticalReplay:{
+      positionFrames, ownersAreLobbyPositions:true, positionFrameIntervalSeconds:10, exactObjectPositions:!!positionFrames.length
+    }}};
+    const latest = latestRecordedPlayerSnapshots(analysis);
+    const playerData = players.filter(p => latest.has(p.position)).map(p => {
+      const row = recordedSnapshotPlayerData(p.position, latest.get(p.position));
+      if (run.result !== "left" || p.position === 0) {
+        row.usertype = (run.result === "won") === (p.team === players[0].team) ? "winner" : "loser";
+      }
+      return row;
+    });
+    analysis.players = playerData.map(p => ({position:p.position,state:p.usertype}));
+    attachPublishedPlayerStats(extraction, {playerData, engineAnalysis:analysis, detailError,
+      endDate:run.startedAt, partialStats:true, winnerUnknown:run.result === "left"});
+    extraction.missionThree = run.result === "left" ? "Left game" : run.result === "won" ? "Victory" : "Defeated";
+    return extraction;
+  }
+
   async function analyzeReplay(allowPublishedBattlefield = false) {
     if (analysisRunning) {
       return;
@@ -7383,6 +7457,18 @@
     setStatus("Reading replay…");
 
     try {
+      const requested = allowPublishedBattlefield && !replayFile.files[0] ? new URL(replayUrl.value.trim(), document.baseURI) : null;
+      const missionFeed = new URL("stats/published/last-refuge-m3.json", document.baseURI);
+      if (requested && requested.origin === missionFeed.origin &&
+          requested.pathname === missionFeed.pathname && /^[a-f0-9]{20}-[0-9]{13}$/.test(requested.searchParams.get("run"))) {
+        latestReplaySha256 = latestReplayId = "";
+        latestExtraction = await loadMissionThree(requested.searchParams.get("run"));
+        renderExtraction(latestExtraction);
+        document.body.classList.add("replay-analysis-ready");
+        autoplayBattlefieldWhenReady();
+        setStatus("");
+        return;
+      }
       const arrayBuffer = await loadReplay();
       if (!latestReplaySha256) {
         setStatus("Identifying replay…");

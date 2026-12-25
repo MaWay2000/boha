@@ -1,0 +1,40 @@
+replay-vote {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+replay-vote button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 2px;
+  width: 52px;
+  height: 29px;
+  border-radius: 5px;
+  font: 700 13px/1 Oxanium, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  border: 1px solid #29725a;
+  color: #78f3aa;
+  background: linear-gradient(#133c30,#08231e);
+}
+replay-vote svg { width: 16px; height: 16px; flex: none; }
+replay-vote button[value="-1"] {
+  color: #ff9290;
+  background: linear-gradient(#38212b,#21131a);
+  border-color: #783c44;
+}
+replay-vote button[value="-1"] svg { transform: rotate(180deg); }
+replay-vote button[aria-pressed="true"] { border-color:#83ffc4; color:white; background:#126c43; box-shadow:0 0 8px #46ff9750; }
+replay-vote button[value="-1"][aria-pressed="true"] { border-color:#ffaba6; background:#98313b; box-shadow:0 0 8px #ff5f6550; }
+replay-vote button:hover { filter: brightness(1.3); }
+replay-vote button:focus-visible { outline:2px solid #92ecff; outline-offset:2px; }
+replay-vote button:disabled { cursor:progress; }
+#leaderboards :is(#statsLeaderboardRecentMatches,#statsPlayerRecentTable) td.stats-analysis-cell:has(replay-vote) {
+  padding-block: 4px;
+}
+

@@ -12,28 +12,6 @@ if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostnam
   publishedLoaderOptions.liveBaseUrl = new URL('https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/live/');
 }
 const publishedLoader = createPublishedLoader(publishedLoaderOptions);
-const readMatchIndex = createJsonReader();
-let matchIds;
-function prepareMatchIds(index) {
-  matchIds = null;
-  if (!/^[a-f0-9]{64}$/.test(index?.hash)) return;
-  const url = new URL('matches.json', index.base);
-  url.searchParams.set('v', index.hash);
-  let pending;
-  matchIds = () => pending ||= readMatchIndex(url, {sha256: index.hash, idsOnly: true})
-    .then(entries => new Map(entries))
-    .catch(() => { pending = null; return new Map(); });
-}
-
-customElements.define('replay-match-id', class extends HTMLElement {
-  async connectedCallback() {
-    if (this.textContent || !matchIds) return;
-    const ids = await matchIds();
-    const id = ids.get(this.dataset.replay);
-    if (Number.isSafeInteger(id) && id > 0) this.textContent = '#' + id;
-  }
-});
-
 const INITIAL_PLAYER_LIMIT = 100;
 const PLAYER_LIMIT_STEP = 100;
 const INITIAL_MATCH_LIMIT = 30;
@@ -42,6 +20,30 @@ const MATCH_LIMIT_STEP = 50;
 const PLAYER_GAME_LIMIT = 20;
 const PLAYER_GAME_STEP = 50;
 const AUTO_REFRESH_MS = 30_000;
+
+const readMatchIndex = createJsonReader();
+const matchIdLoads = new WeakMap();
+function loadMatchIds(index) {
+  if (!matchIdLoads.has(index)) {
+    const url = new URL('matches.json', index.base);
+    url.searchParams.set('v', index.hash);
+    const pending = readMatchIndex(url, {sha256: index.hash, idsOnly: true})
+      .then(entries => new Map(entries))
+      .catch(() => { matchIdLoads.delete(index); return new Map(); });
+    matchIdLoads.set(index, pending);
+  }
+  return matchIdLoads.get(index);
+}
+
+customElements.define('replay-match-id', class extends HTMLElement {
+  async connectedCallback() {
+    const index = leaderboardData?.matchIndex;
+    if (this.textContent || !/^[a-f0-9]{64}$/.test(index?.hash)) return;
+    const ids = await loadMatchIds(index);
+    const id = ids.get(this.dataset.replay);
+    if (Number.isSafeInteger(id) && id > 0) this.textContent = '#' + id;
+  }
+});
 const STALE_MIRROR_MS = 20 * 60_000;
 const PLAYER_ACTIVITY_WINDOW_MS = 30 * 24 * 60 * 60_000;
 // Generated from recorded replay-engine lab performance/potential telemetry.
@@ -374,7 +376,6 @@ async function ensureLeaderboardData(force = false) {
   if (personalRatings?.requiresPerformance()) await publishedLoader.loadPerformance(payload);
   if (!result.changed && leaderboardData === payload) return false;
   leaderboardData = payload;
-  prepareMatchIds(payload.matchIndex);
   playerLeaderboardRanks = null;
   bannedAccountIds = new Set(Object.values(payload.leaderboards).flatMap((board) => board.players || [])
     .filter(isBannedAccount)

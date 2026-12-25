@@ -2,6 +2,34 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "id": "2026-12-25-mission-3-christmas",
+      "date": "2026-12-25",
+      "category": "Arc Mod",
+      "title": "🎄 Last Refuge Mission 3 is open to everyone for Christmas!",
+      "text": "Merry Christmas, commanders! During the Christmas break, you can jump straight into the Last Refuge Mission 3 beta, even if you haven’t finished Mission 2.\n\nGive it a try and tell us how far you get. If you spot a bug, please share the game ID and what happened so we can check the replay.",
+      "link": {
+        "label": "Open Arc Mod",
+        "href": "index.html?tab=wavehoster"
+      }
+    },
+    {
+      "id": "2026-12-25-replay-votes",
+      "date": "2026-12-25",
+      "category": "Leaderboards",
+      "title": "👍 You can now like replays",
+      "text": "Enjoyed a game? In the Stats column on Leaderboards or Recent Matches, click the green thumbs-up above the replay icon to like it, or the red thumbs-down below it to vote no.\n\nClick the same button again to cancel your vote, or click the other one to switch. The numbers beside the thumbs show how many votes each option has.",
+      "image": {
+        "src": "news/images/replay-votes.png",
+        "alt": "The Stats column has a green thumbs-up above the replay icon and a red thumbs-down below it.",
+        "width": 853,
+        "height": 129
+      },
+      "link": {
+        "label": "Open Leaderboards",
+        "href": "index.html?tab=leaderboards"
+      }
+    },
+    {
       "id": "2026-12-16-research-timing",
       "date": "2026-12-16",
       "category": "Leaderboards",

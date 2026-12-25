@@ -12,6 +12,8 @@ self.onmessage = async ({data}) => {
       const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
       if (hash !== data.sha256) throw new Error('Publication is still updating. Please retry shortly.');
     }
-    self.postMessage({value: JSON.parse(text)});
+    const payload = JSON.parse(text);
+    const value = data.idsOnly ? payload.matches.map(m => [m.replay_sha256, m.id]) : payload;
+    self.postMessage({value});
   } catch (error) { self.postMessage({error: error.message}); }
 };

@@ -141,3 +141,13 @@ test('modded match chips use a unique ranked nickname when the replay slot has n
   assert.doesNotMatch(render(), /Rank: #1/);
   assert.match(render(), /Rank: #2/);
 });
+
+test('match metadata uses analyzer IDs or replay checksums, never source timestamps', () => {
+  const sha = 'a'.repeat(64);
+  const game = {id: 'bohan:1767536898695', sourceMatchId: '1767536898695'};
+  assert.equal(context.renderMatchId(game), '');
+  assert.equal(context.renderMatchId({...game, matchId: 12411}), '<replay-match-id>#12411</replay-match-id>');
+  assert.equal(context.renderMatchId({...game, replayUrl: 'https://example.org/replays/' + sha}),
+    '<replay-match-id data-replay="' + sha + '"></replay-match-id>');
+  assert.equal(context.renderMatchId({matchId: -1, replaySha256: '"bad'}), '');
+});

@@ -38,3 +38,13 @@ replay-vote button:disabled { cursor:progress; }
   padding-block: 4px;
 }
 
+
+replay-match-id {
+  display: block;
+  margin-top: 2px;
+  color: #87cbdc;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,6 +1,6 @@
 // Keep large publication downloads and JSON parsing off the UI thread.
-export function createJsonReader({fetchImpl = globalThis.fetch, workerFactory = () => new Worker(new URL('./published-json-worker.js?v=20261117-main-live-1', import.meta.url), {type: 'module'})} = {}) {
-  return async function read(url, {background = true, cache = 'default', sha256, timeoutMs = 60000} = {}) {
+export function createJsonReader({fetchImpl = globalThis.fetch, workerFactory = () => new Worker(new URL('./published-json-worker.js?v=20261225-match-id', import.meta.url), {type: 'module'})} = {}) {
+  return async function read(url, {background = true, cache = 'default', sha256, idsOnly = false, timeoutMs = 60000} = {}) {
     if (background) {
       let worker;
       try { worker = workerFactory(); } catch {}
@@ -9,9 +9,9 @@ export function createJsonReader({fetchImpl = globalThis.fetch, workerFactory = 
         const finish = (error, value) => { clearTimeout(timer); worker.terminate(); error ? reject(error) : resolve(value); };
         worker.onmessage = event => event.data.error ? finish(new Error(event.data.error)) : finish(null, event.data.value);
         worker.onerror = () => finish(Object.assign(new Error('Published data worker unavailable.'), {workerUnavailable: true}));
-        worker.postMessage({url: String(url), cache, sha256});
+        worker.postMessage({url: String(url), cache, sha256, idsOnly});
       }).catch(error => {
-        if (error.workerUnavailable) return read(url, {background: false, cache, sha256, timeoutMs});
+        if (error.workerUnavailable) return read(url, {background: false, cache, sha256, idsOnly, timeoutMs});
         throw error;
       });
     }
@@ -31,7 +31,8 @@ export function createJsonReader({fetchImpl = globalThis.fetch, workerFactory = 
     }
     // Browsers without workers retain a functioning reader.
     await new Promise(resolve => setTimeout(resolve, 0));
-    return JSON.parse(text);
+    const data = JSON.parse(text);
+    return idsOnly ? data.matches.map(m => [m.replay_sha256, m.id]) : data;
   };
 }
 
@@ -48,6 +49,7 @@ export function createPublishedLoader({baseUrl, liveBaseUrl, read = createJsonRe
     const next = await read(url, {sha256: hash});
     if (!next?.leaderboards || !Array.isArray(next.games)) throw new Error('Published leaderboard data is incomplete.');
     next.ratingPerformance = {};
+    next.matchIndex = {base: baseUrl, hash: manifest.files['matches.json']?.sha256};
     payload = next; version = hash;
     return {payload, changed: true};
   }
@@ -125,6 +127,7 @@ function createLivePublishedLoader({baseUrl, liveBaseUrl, read}) {
         }
         next.ratingPerformance = {};
         payload = next; version = candidate.hash; snapshotTime = candidate.time;
+        next.matchIndex = {base: candidate.base, hash: candidate.manifest.files['matches.json']?.sha256};
         metadata.set(next, candidate);
         return {payload, changed: true, liveAvailable: candidate.source === 'live'};
       } catch {

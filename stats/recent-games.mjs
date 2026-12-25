@@ -34,7 +34,7 @@ export function normalizeArcRecentGames(snapshot) {
     return [{id: 'arc:' + game.id, key: 'arc:' + game.id, source: 'wavehoster', sourceMatchId: game.id,
       sourceLabel: 'Arc Mod', mapName: game.map, mods: '', startDate,
       endDate: startDate + game.durationMilliseconds, duration: game.durationMilliseconds,
-      replayUrl: source.replayUrl, replaySha256: game.replaySha256 || null,
+      matchId: game.matchId, replayUrl: source.replayUrl, replaySha256: game.replaySha256 || null,
       arcMatch: {group: game.group, status: game.status, leaderboardUrl: arcProfileUrl(game.group)},
       players, slots: players, teams: players.map(slot => ({players: [slot], userType: slot.userType}))}];
   });

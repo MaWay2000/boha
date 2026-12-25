@@ -1,10 +1,10 @@
 import {openResearchSwitchChart} from './research-switch-chart.mjs?v=20261204-chart-help-focus';
-import {createPublishedLoader} from './published-loader.mjs?v=20261121-host-sync-1';
+import {createPublishedLoader, createJsonReader} from './published-loader.mjs?v=20261225-match-id';
 import {refreshWaveHoster} from './wavehoster-loader.mjs?v=20261117-live-1';
 import {mountGameNicknames} from './player-nicknames.mjs';
 import { destroyFavoriteUnitPreview, initFavoriteUnitPreview } from "../mapmaker/js/favoriteUnitPreview.js?v=20261206-unit-details";
 import { mountPersonalRatings } from "./personal-ratings.mjs?v=20261212-bot-practice";
-import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261120-stock-routing-1';
+import {normalizeArcRecentGames, mergeRecentGames} from './recent-games.mjs?v=20261225-match-id';
 import modCatalog from '../mods/catalog.mjs?v=20261204-verified-archives';
 
 const publishedLoaderOptions = {baseUrl: new URL('./published/', import.meta.url)};
@@ -12,6 +12,28 @@ if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostnam
   publishedLoaderOptions.liveBaseUrl = new URL('https://desktop-0467j9q.tail41fd3a.ts.net/wzstats/live/');
 }
 const publishedLoader = createPublishedLoader(publishedLoaderOptions);
+const readMatchIndex = createJsonReader();
+let matchIds;
+function prepareMatchIds(index) {
+  matchIds = null;
+  if (!/^[a-f0-9]{64}$/.test(index?.hash)) return;
+  const url = new URL('matches.json', index.base);
+  url.searchParams.set('v', index.hash);
+  let pending;
+  matchIds = () => pending ||= readMatchIndex(url, {sha256: index.hash, idsOnly: true})
+    .then(entries => new Map(entries))
+    .catch(() => { pending = null; return new Map(); });
+}
+
+customElements.define('replay-match-id', class extends HTMLElement {
+  async connectedCallback() {
+    if (this.textContent || !matchIds) return;
+    const ids = await matchIds();
+    const id = ids.get(this.dataset.replay);
+    if (Number.isSafeInteger(id) && id > 0) this.textContent = '#' + id;
+  }
+});
+
 const INITIAL_PLAYER_LIMIT = 100;
 const PLAYER_LIMIT_STEP = 100;
 const INITIAL_MATCH_LIMIT = 30;
@@ -352,6 +374,7 @@ async function ensureLeaderboardData(force = false) {
   if (personalRatings?.requiresPerformance()) await publishedLoader.loadPerformance(payload);
   if (!result.changed && leaderboardData === payload) return false;
   leaderboardData = payload;
+  prepareMatchIds(payload.matchIndex);
   playerLeaderboardRanks = null;
   bannedAccountIds = new Set(Object.values(payload.leaderboards).flatMap((board) => board.players || [])
     .filter(isBannedAccount)
@@ -859,7 +882,7 @@ function renderReplayAnalysisLink({ replayUrl, label, pageUrl }, compact = false
 
 function renderReplayVotes(game, source, compact) {
   const link = renderReplayAnalysisLink(source, compact);
-  const id = game.replaySha256 || game.replayUrl?.match(/\/replays\/([a-f0-9]{64})(?:[/?#]|$)/i)?.[1];
+  const id = matchReplayHash(game);
   if (!source.replayUrl || !/^[a-f0-9]{64}$/i.test(id)) return link;
   return `<replay-vote data-replay="${id.toLowerCase()}">${link}</replay-vote>`;
 }
@@ -2405,6 +2428,19 @@ function renderMatchMod(mods) {
     aria-label="Mod details: ${escapeHtml(hint)}">Mod<span class="stats-copy-hint" aria-hidden="true">${escapeHtml(hint)}</span></a>`;
 }
 
+function matchReplayHash(game) {
+  return game.replaySha256 || game.replayUrl?.match(/\/replays\/([a-f0-9]{64})(?:[/?#]|$)/i)?.[1];
+}
+
+function renderMatchId(game) {
+  if (Number.isSafeInteger(game.matchId) && game.matchId > 0) {
+    return '<replay-match-id>#' + game.matchId + '</replay-match-id>';
+  }
+  const hash = matchReplayHash(game);
+  return /^[a-f0-9]{64}$/i.test(hash)
+    ? '<replay-match-id data-replay="' + hash.toLowerCase() + '"></replay-match-id>' : '';
+}
+
 function renderCompactMatchCell(game) {
   return `<td class="stats-recent-match-meta">
     <div class="stats-recent-map-heading">${renderMapFilterLink(game.mapName, game.mapName, "stats-recent-map-name")}${renderMatchMod(game.mods)}</div>
@@ -2412,6 +2448,7 @@ function renderCompactMatchCell(game) {
     <span class="stats-recent-match-date">
       <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
       <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
+      ${renderMatchId(game)}
     </span>
   </td>`;
 }
@@ -3740,6 +3777,7 @@ function renderMatches(gameList) {
             <td class="stats-date">
               <span class="stats-date-day">${escapeHtml(formatMatchDate(game.endDate))}</span>
               <span class="stats-date-time">${escapeHtml(formatMatchTime(game.endDate))}</span>
+              ${renderMatchId(game)}
             </td>
             <td>${renderRecentMatchMap(game)}${renderMatchMod(game.mods)}</td>
           `}

@@ -2819,7 +2819,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
 
   playerGamesElement.querySelectorAll(".stats-player-game-row").forEach((row) => {
     row.addEventListener("click", (event) => {
-      if (event.target.closest("a, replay-vote")) {
+      if (event.target.closest("a") || event.target.closest("replay-vote")) {
         return;
       }
 

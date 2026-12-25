@@ -857,6 +857,13 @@ function renderReplayAnalysisLink({ replayUrl, label, pageUrl }, compact = false
   return `<a class="stats-replay-link${compact ? " stats-replay-icon" : ""}" href="${escapeHtml(getReplayAnalyzerUrl(replayUrl))}" target="_top" data-replay-analyzer-url="${escapeHtml(replayUrl)}" data-replay-source-label="${escapeHtml(label)}" data-replay-source-url="${escapeHtml(pageUrl)}"${compact ? ' aria-label="Analyze match" data-text-tooltip="Analyze match"' : ""}>${compact ? icon : "Analyze"}</a>`;
 }
 
+function renderReplayVotes(game, source, compact) {
+  const link = renderReplayAnalysisLink(source, compact);
+  const id = game.replaySha256 || game.replayUrl?.match(/\/replays\/([a-f0-9]{64})(?:[/?#]|$)/i)?.[1];
+  if (!source.replayUrl || !/^[a-f0-9]{64}$/i.test(id)) return link;
+  return `<replay-vote data-replay="${id.toLowerCase()}">${link}</replay-vote>`;
+}
+
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, {
     year: "numeric",
@@ -2800,7 +2807,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
           })}</td>
           <td class="stats-analysis-cell">
             ${replayUrl
-              ? renderReplayAnalysisLink(replaySource, true)
+              ? renderReplayVotes(game, replaySource, true)
               : `<span class="stats-note" tabindex="0" aria-label="Replay unavailable" data-text-tooltip="Replay unavailable">—</span>`}
             <button class="stats-player-game-toggle visually-hidden" type="button" aria-expanded="${isExpanded ? "true" : "false"}">${isExpanded ? "Close match details" : "Open match details"}</button>
           </td>
@@ -2812,7 +2819,7 @@ function renderPlayerGames(accounts, globalAccounts = accounts) {
 
   playerGamesElement.querySelectorAll(".stats-player-game-row").forEach((row) => {
     row.addEventListener("click", (event) => {
-      if (event.target.closest("a")) {
+      if (event.target.closest("a, replay-vote")) {
         return;
       }
 
@@ -3748,7 +3755,7 @@ function renderMatches(gameList) {
               ? `<a class="stats-replay-link stats-recent-source" href="${escapeHtml(game.arcMatch.leaderboardUrl)}" target="_parent">Arc Mod</a>`
               : `<span class="stats-note">${escapeHtml(game.sourceLabel || "Legacy")}</span>`}</td>
           `}
-          <td${leaderboardRecentMatchesElement ? ' class="stats-analysis-cell"' : ""}>${renderReplayAnalysisLink(replaySource, Boolean(leaderboardRecentMatchesElement))}</td>
+          <td${leaderboardRecentMatchesElement ? ' class="stats-analysis-cell"' : ""}>${renderReplayVotes(game, replaySource, Boolean(leaderboardRecentMatchesElement))}</td>
         </tr>
     `;
   };

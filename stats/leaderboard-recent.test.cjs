@@ -251,3 +251,17 @@ test('only the standalone list includes Arc games; the main rankings sidebar sta
   }
 });
 
+
+test('replay votes share the content ID across sources and retain the Analyze link', () => {
+  const ctx = vm.createContext({escapeHtml:String, getReplayAnalyzerUrl: url => 'watch?url=' + url});
+  loadMatchRenderers(ctx);
+  const hash = 'abc1'.repeat(16);
+  const source = {replayUrl:'https://example.test/1.wzrp',label:'Bohan',pageUrl:''};
+  for (const game of [{replayUrl:'https://example.test/replays/'+hash+'?v=1'}, {replaySha256:hash.toUpperCase()}]) {
+    const html = ctx.renderReplayVotes(game,source,true);
+    assert.ok(html.startsWith('<replay-vote data-replay="'+hash+'"><a '));
+    assert.match(html,/aria-label="Analyze match"/);
+  }
+  assert.doesNotMatch(ctx.renderReplayVotes({},source,true),/replay-vote/);
+  assert.doesNotMatch(ctx.renderReplayVotes({replaySha256:hash},{...source,replayUrl:''},true),/replay-vote/);
+});

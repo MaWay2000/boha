@@ -118,4 +118,5 @@ The older standalone repository is archived; the live app and current source are
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+Original MapMaker code by MaWay2000 / MM is released under [CC0 1.0 Universal](LICENSE). Warzone 2100 assets and third-party dependencies keep their original terms; see [the repository notice](../NOTICE.md).
+

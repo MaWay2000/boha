@@ -4,6 +4,18 @@
 
 A modern Warzone 2100 community hub bringing together player statistics, recent matches, replay-analysis information, map and model editors, radio, and audio tools. The website is built with HTML, CSS, and JavaScript and published through GitHub Pages.
 
+## Thank you, and goodbye
+
+To everyone who played, tested, created, shared ideas, or simply spent time here with me: thank you.
+
+Boha became more than a collection of pages and tools. The games, conversations, suggestions, and time we shared made this project worth building. Whether you helped fix something, tried an unfinished idea, or just joined a game, you were part of it.
+
+As I say goodbye, I want to leave my work here for the community. All original files I own in this repository are free to use under CC0 1.0. Use them, change them, learn from them, or build something of your own. Third-party material keeps its original licensing terms.
+
+Thank you for sharing a little of your time with me. Take care of yourselves, look after each other, and enjoy the next game.
+
+— MaWay2000
+
 ## Explore the website
 
 | Page or tool | What you can do |
@@ -125,4 +137,7 @@ For bugs or suggestions, [open an issue](https://github.com/MaWay2000/boha/issue
 
 ## License
 
-See [LICENSE](LICENSE). Bundled third-party software and game assets may have their own licensing terms.
+All original Boha files owned by MaWay2000 / MM are dedicated to the public domain under [CC0 1.0 Universal](LICENSE). You may use, copy, modify, and redistribute that material, including for commercial purposes, without asking permission or providing attribution.
+
+Third-party software, Warzone 2100 assets, music, and other material owned by others retain their original terms. See [NOTICE.md](NOTICE.md) for the licensing scope and bundled notices.
+

@@ -85,4 +85,5 @@ After installing dependencies, run `npm test` from `model-editor/`. The tests co
 
 Report problems in the [boha issue tracker](https://github.com/MaWay2000/boha/issues). Include the browser, console error, and a shareable PIE/texture sample where possible.
 
-See [LICENSE](LICENSE). Warzone 2100 assets and third-party dependencies retain their own licensing terms.
+Original model editor code by MaWay2000 / MM is released under [CC0 1.0 Universal](LICENSE). Warzone 2100 assets and third-party dependencies retain their own licensing terms; see [the repository notice](../NOTICE.md).
+

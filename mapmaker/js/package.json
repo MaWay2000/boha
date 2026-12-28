@@ -9,8 +9,9 @@
     "start": "echo \"Open index.html in a browser\""
   },
   "author": "MaWay2000",
-  "license": "MIT",
+  "license": "CC0-1.0",
   "dependencies": {
     "three": "^0.150.1"
   }
 }
+

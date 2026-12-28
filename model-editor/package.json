@@ -1,6 +1,7 @@
 {
   "name": "warzone2100-model-editor",
   "private": true,
+  "license": "CC0-1.0",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -16,3 +17,4 @@
     "vite": "^7.1.7"
   }
 }
+

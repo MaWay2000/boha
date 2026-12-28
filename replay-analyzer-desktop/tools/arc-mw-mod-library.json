@@ -1,0 +1,56 @@
+[
+  {
+    "hash": "e4e44b8b3c4c613be8087e1239fe0d723e9dc3683aac4bb43fcbfc90986dd135",
+    "name": "Arc-Mw Mod",
+    "version": "v105",
+    "runtimeSha256": "5327af52b7bfc154638251198f90ccce94dbfbc1adad1fb19d1067e563a79be8"
+  },
+  {
+    "hash": "62827e781783c57c6ca38c399dd250501a4f5ac5242c575057c426c93885e0d6",
+    "name": "Arc-Mw Mod",
+    "version": "v105",
+    "runtimeSha256": "5327af52b7bfc154638251198f90ccce94dbfbc1adad1fb19d1067e563a79be8"
+  },
+  {
+    "hash": "603b093ee7bdc8357c569def1fad6a02266c1c7fa91a67aa28563b25f7543f31",
+    "name": "Arc-Mw Mod",
+    "version": "v156",
+    "runtimeSha256": "650b663282ac989c6638c091f869dd2a9ea893d03cd5de2236439c2132150697",
+    "spawnProfile": "lane-retry-v1"
+  },
+  {
+    "hash": "1b8d56e83cd276ddd1476efbf1bfbf31195b5e892ef4fc361c3f57455aae4e30",
+    "name": "Arc-Mw Mod",
+    "version": "v157",
+    "runtimeSha256": "6700bf4202ab64b6e48e5da5e6a2cf633b7e853877e5c59d47ced4837bc3b329",
+    "spawnProfile": "lane-retry-v1"
+  },
+  {
+    "hash": "7e8766f17fcfb3010a487df97dff4b8fa463072d5e6caabd746404e6ac4a7a4a",
+    "name": "Arc-Mw Mod",
+    "version": "v158",
+    "runtimeSha256": "16dc7796c5ba4e1d266a78b806e1e24aa33876eee57cd735ddd1d842bdca051e",
+    "spawnProfile": "lane-retry-v1"
+  },
+  {
+    "hash": "63b5333af9cd97c5dd8b132733a693727c068c45f08e8f58e91bf3afcf065d97",
+    "name": "Arc-Mw Mod",
+    "version": "v158",
+    "runtimeSha256": "16dc7796c5ba4e1d266a78b806e1e24aa33876eee57cd735ddd1d842bdca051e",
+    "spawnProfile": "lane-retry-v1"
+  },
+  {
+    "hash": "d1e67949610119d8964808329c106f8eef789cc3fd4aefce470e2f03e21a289a",
+    "name": "Arc-Mw Mod",
+    "version": "v159",
+    "runtimeSha256": "7845af58739df56c6b8b3d2b812b8c91e7aabe4779ce114bb14027870c9f85fd",
+    "spawnProfile": "lane-retry-v1"
+  },
+  {
+    "hash": "0a192b2209eb541aff24c8789e1fb7108c2e7890454f4b3a46eb02a4844e33ce",
+    "name": "Arc-Mw Mod",
+    "version": "v160",
+    "runtimeSha256": "c1518186545702e6d1aadfda30b0826a80b65bed0c2a1fc380a2b50712a58ae3",
+    "spawnProfile": "lane-retry-v1"
+  }
+]

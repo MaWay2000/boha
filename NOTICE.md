@@ -1,6 +1,6 @@
 # Licensing scope and third-party material
 
-MaWay2000 / MM dedicates all original material in this repository that they own and are entitled to release to the public domain under **CC0 1.0 Universal**. This includes original Boha source code, documentation, tools, artwork. The full legal text is in [LICENSE](LICENSE).
+MaWay2000 / MM dedicates all original material in this repository that they own and are entitled to release to the public domain under **CC0 1.0 Universal**. This includes original Boha source code, documentation, tools, artwork, and the desktop replay analyzer. The full legal text is in [LICENSE](LICENSE).
 
 You are welcome to use, modify, share, and build on that original material for any purpose, including commercial use. Attribution is appreciated but is not required by CC0.
 

@@ -1,0 +1,15 @@
+{
+  "automaticEnabled": false,
+  "priority": "Below normal",
+  "pollSeconds": 300,
+  "retrySeconds": 30,
+  "maxPendingAttempts": 5,
+  "workerCount": 1,
+  "pendingSort": "shortest",
+  "gameVersions": {
+    "4.7.0": {
+      "enabled": true,
+      "path": "C:\\Games\\Warzone 2100\\warzone2100.exe"
+    }
+  }
+}

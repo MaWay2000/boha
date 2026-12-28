@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "4.6.2",
+      "label": "Warzone 4.6.2",
+      "exactVersions": ["4.6.2"],
+      "queueVersions": ["4.6.2"]
+    },
+    {
+      "id": "4.6.3",
+      "label": "Warzone 4.6.3",
+      "exactVersions": ["4.6.3"],
+      "queueVersions": ["4.6.3"]
+    },
+    {
+      "id": "4.7.0",
+      "label": "Warzone 4.7.0",
+      "exactVersions": ["4.7.0"],
+      "queueVersions": ["4.7.0"]
+    },
+    {
+      "id": "4.7.0-jb1",
+      "label": "Warzone 4.7.0 JB-compatible",
+      "exactVersions": ["4.7.0-jb1"],
+      "versionPatterns": ["^4\\.7\\.0-jb[1-9][0-9]*$"],
+      "queueVersions": ["4.7.0"]
+    }
+  ]
+}

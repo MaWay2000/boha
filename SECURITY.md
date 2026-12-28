@@ -8,6 +8,12 @@ The local `local-api/`, `security-desk/`, `server/` and `replay-downloader/`
 directories are excluded from public releases. Keep private copies separately.
 Do not blindly add and push the contents of a mixed public/private workspace.
 
+`replay-analyzer-desktop/` is a reviewed source-only exception for the desktop
+analyzer application, not the private administration/backend service. Its own
+[publication boundary](replay-analyzer-desktop/SECURITY.md) excludes saved settings,
+credentials, databases, logs, replays, caches, and binaries. Run its source scanner
+and tests as well as the repository checks below.
+
 Stats pass through `stats/public-export.cjs`: public profile fields are
 allowlisted, excluded profiles and moderation flags are removed, and visitor or
 credential fields cause publication to fail. Historical match facts remain
@@ -27,3 +33,4 @@ is not an access-control mechanism; administration needs server-side protection.
 
 Deleting a public file does not remove it from old Git commits or existing
 clones. Rotate any exposed credential before considering history cleanup.
+

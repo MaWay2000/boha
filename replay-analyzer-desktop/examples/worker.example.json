@@ -1,0 +1,6 @@
+{
+  "baseUrl": "http://127.0.0.1/wzstats/api/v1/worker",
+  "token": "",
+  "warzonePath": "C:\\Games\\Warzone 2100\\warzone2100.exe",
+  "pollSeconds": 300
+}

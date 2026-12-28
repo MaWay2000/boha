@@ -51,12 +51,19 @@ Use a local HTTP server instead of opening HTML files directly, because the tool
 - `index.html`, `styles.css`, and `assets/`: front page, shared visual design, and artwork.
 - `leaderboards.html`, `recent-matches.html`, and `compare.html`: statistics pages.
 - `replay-analyzer.html` and `replay-analyzer.js`: replay-analysis web interface.
+- `replay-analyzer-desktop/`: cleaned Windows replay analyzer source and setup instructions.
 - `stats/`: statistics scripts, synchronization helpers, snapshots, and manifests.
 - `radio/`: music player and tracks.
 - `mapmaker/`: [map editor documentation](mapmaker/README.md).
 - `model-editor/`: [PIE viewer/editor documentation](model-editor/README.md).
 - `opus2mp3/`: [audio converter documentation](opus2mp3/README.md).
 - `.github/workflows/`: automated and manually triggered data synchronization.
+
+## Desktop game analyzer
+
+The [desktop replay analyzer source](replay-analyzer-desktop/README.md) is also available under CC0 for original Boha code. It includes the Windows dashboard, replay workers, analysis tools, telemetry scripts, example configuration, and publication checks.
+
+This is a cleaned source release. It excludes saved credentials, private settings, databases, logs, caches, game binaries, and the private administration/backend service. Single-replay analysis runs locally with Node.js 24+ and a matching Warzone installation; queue features require your own compatible server and token.
 
 ## Statistics and data updates
 

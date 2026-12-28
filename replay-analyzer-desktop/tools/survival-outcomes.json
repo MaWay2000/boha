@@ -1,0 +1,94 @@
+{
+  "towerDefense": [
+    "6df693e24aed01547630afd3919c64b98ae1b68536bf5c8f663baeb57e699323"
+  ],
+  "rules": [
+    {
+      "mods": [
+        "38d4b90cb1636da0e445284e8d32102a4802a4ae6170fd72739485a0f2388bb1",
+        "a4fc771cfdc9af10b289a9a438e524f7d1bf9c71ab3403d8b03940b52a2f9f36"
+      ],
+      "revision": 2
+    },
+    {
+      "mods": [
+        "a4fc771cfdc9af10b289a9a438e524f7d1bf9c71ab3403d8b03940b52a2f9f36"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "01d08ce3c601c9a1b9576d7625db1501207db0b2533e849e170b4a847af05c93",
+        "a4fc771cfdc9af10b289a9a438e524f7d1bf9c71ab3403d8b03940b52a2f9f36"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "9433ea7ccb99ac85b0b55ecfbe9dac0c3cc88d34c29431f3567105de9d5801eb"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "19d58e8d729387e11d431247fb6d5c24965b4814b7018a4bad3be3cc51b6b73b",
+        "9433ea7ccb99ac85b0b55ecfbe9dac0c3cc88d34c29431f3567105de9d5801eb"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "b34dbc287c38486fa6e42de885ecff62488acdbd4a42dcb740cfed2084b8eefe"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "19d58e8d729387e11d431247fb6d5c24965b4814b7018a4bad3be3cc51b6b73b",
+        "b34dbc287c38486fa6e42de885ecff62488acdbd4a42dcb740cfed2084b8eefe"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "ffc45b6b9eac5d902262f2c082a0062745d2f5d2165d06e607ea3b7628b7a37f"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "19d58e8d729387e11d431247fb6d5c24965b4814b7018a4bad3be3cc51b6b73b",
+        "ffc45b6b9eac5d902262f2c082a0062745d2f5d2165d06e607ea3b7628b7a37f"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "7ec028fad31b08e5dc019b7cbd8e5e5f30bf76fa2b2c1460db6c51b9651a4d13"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "38d4b90cb1636da0e445284e8d32102a4802a4ae6170fd72739485a0f2388bb1",
+        "b22eff0d9d797f5186bbea3dd0f5e02b727b8f7d05d7527b0f58f7f592115e0d"
+      ],
+      "revision": 3
+    },
+    {
+      "mods": [
+        "14c65058756bf571badcc1fad7dd63a552719ef85984b5934c913ca0781701ae"
+      ],
+      "revision": 3
+    }
+  ],
+  "scripts": {
+    "a4fc771cfdc9af10b289a9a438e524f7d1bf9c71ab3403d8b03940b52a2f9f36": "8efa10e2089980a5a2151da378846e74c509ac19fafd3053de49f6ba0f6d2791",
+    "9433ea7ccb99ac85b0b55ecfbe9dac0c3cc88d34c29431f3567105de9d5801eb": "8efa10e2089980a5a2151da378846e74c509ac19fafd3053de49f6ba0f6d2791",
+    "b34dbc287c38486fa6e42de885ecff62488acdbd4a42dcb740cfed2084b8eefe": "6092caa8bcb2503fddc80d30a5ea674ecfb1110c1c57d04f596614a1bbf0799f",
+    "ffc45b6b9eac5d902262f2c082a0062745d2f5d2165d06e607ea3b7628b7a37f": "6092caa8bcb2503fddc80d30a5ea674ecfb1110c1c57d04f596614a1bbf0799f",
+    "7ec028fad31b08e5dc019b7cbd8e5e5f30bf76fa2b2c1460db6c51b9651a4d13": "6092caa8bcb2503fddc80d30a5ea674ecfb1110c1c57d04f596614a1bbf0799f",
+    "b22eff0d9d797f5186bbea3dd0f5e02b727b8f7d05d7527b0f58f7f592115e0d": "8efa10e2089980a5a2151da378846e74c509ac19fafd3053de49f6ba0f6d2791",
+    "14c65058756bf571badcc1fad7dd63a552719ef85984b5934c913ca0781701ae": "8efa10e2089980a5a2151da378846e74c509ac19fafd3053de49f6ba0f6d2791"
+  }
+}
